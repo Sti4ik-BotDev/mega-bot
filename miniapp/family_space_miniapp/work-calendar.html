@@ -467,6 +467,8 @@ async function handleScheduleFile(event){
     try {
       const base64 = e.target.result.split(',')[1];
       
+      console.log('📤 Отправка файла:', file.name, 'размер:', file.size, 'байт');
+      
       // Отправляем на сервер
       const res = await fetch('/api/schedule/upload', {
         method: 'POST',
@@ -478,16 +480,20 @@ async function handleScheduleFile(event){
         })
       });
       
-      if(res.ok){
+      const data = await res.json();
+      console.log('📥 Ответ сервера:', data);
+      
+      if(res.ok && data.success){
         closeScheduleModal();
-        toast('✅ Расписание загружено!');
+        toast('✅ Расписание загружено: ' + data.classesCount + ' пар');
         // Перезагружаем календарь чтобы показать пары
         setTimeout(() => init(), 500);
       } else {
-        throw new Error('Ошибка загрузки');
+        throw new Error(data.error || data.details || 'Неизвестная ошибка');
       }
     } catch(err){
-      alert('❌ Ошибка: ' + err.message);
+      console.error('❌ Ошибка загрузки:', err);
+      alert('❌ Ошибка: ' + err.message + '\n\nПроверь что файл корректный Excel с расписанием пар.');
       if(status) status.style.display = 'none';
     }
   };
