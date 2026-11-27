@@ -135,15 +135,23 @@ const isShift=k=>k==="день"||k==="ночь";
 // Получить пары для конкретной даты (для Лены)
 const getClassesForDate=(date)=>{
   if(isMartin || !scheduleData.length) return [];
-  // День недели: 0=Воскр, 1=Пн, 2=Вт, 3=Ср, 4=Чт, 5=Пт, 6=Сб
-  const dayOfWeek = date.getDay();
-  // Воскресенье = нет пар, но день доступен для смен
-  if(dayOfWeek === 0) return [];
-  // Преобразуем в день недели для API: ПН=0, ВТ=1, СР=2, ЧТ=3, ПТ=4, СБ=5
-  const dayIndex = dayOfWeek - 1;
-  if(dayIndex < 0 || dayIndex >= scheduleData.length) return [];
-  const dayData = scheduleData[dayIndex];
-  return dayData && dayData.classes ? dayData.classes : [];
+  
+  // Форматируем дату как "DD.MM.YYYY" чтобы сравнить с данными
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  const dateStr = `${day}.${month}.${year}`;
+  
+  // Ищем пары с точным совпадением даты
+  const matchingClasses = scheduleData.filter(item => item.date === dateStr);
+  
+  // Преобразуем в нужный формат
+  return matchingClasses.map(c => ({
+    time: c.time,
+    title: c.subject,
+    teacher: c.teacher,
+    room: c.room
+  }));
 };
 const today=new Date();today.setHours(0,0,0,0);
 const pl=(n,f)=>{const a=n%100,b=n%10;return a>10&&a<15?f[2]:b==1?f[0]:b>1&&b<5?f[1]:f[2];};

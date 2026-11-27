@@ -191,10 +191,14 @@ async function shoppingPage() {
   
   commonShell(`
     <div class="topbar">
-      <a class="brand" href="index.html">
+      <a class="icon-button" href="index.html" aria-label="Назад">
+        ${icon('arrow-left')}
+      </a>
+      <div class="brand">
         <span class="brand-mark">${icon('shopping-cart')}</span>
         Family Space
-      </a>
+      </div>
+      <div style="width:43px"></div>
     </div>
     <section class="hero">
       <h1>Список покупок 🛒</h1>
@@ -345,10 +349,14 @@ async function remindersPage() {
   
   commonShell(`
     <div class="topbar">
-      <a class="brand" href="index.html">
+      <a class="icon-button" href="index.html" aria-label="Назад">
+        ${icon('arrow-left')}
+      </a>
+      <div class="brand">
         <span class="brand-mark">${icon('bell')}</span>
         Family Space
-      </a>
+      </div>
+      <div style="width:43px"></div>
     </div>
     <section class="hero">
       <h1>Уведомления 🔔</h1>
@@ -592,6 +600,77 @@ async function submitReminderForm() {
 
 window.hideReminderModal = hideReminderModal;
 window.submitReminderForm = submitReminderForm;
+
+// ========== СТРАНИЦА УЧЁБЫ ==========
+async function studyPage() {
+  const tasksRes = await fetch(`${API_BASE}/api/tasks`);
+  const tasksData = await tasksRes.json();
+  const tasks = tasksData.tasks || [];
+  
+  const activeTasks = tasks.filter(t => !t.done);
+  const doneTasks = tasks.filter(t => t.done);
+  
+  let tasksHTML = '';
+  
+  if (activeTasks.length > 0) {
+    tasksHTML += '<div class="card"><h2>Активные задания</h2>';
+    activeTasks.forEach(task => {
+      const dueDate = new Date(task.due);
+      const daysLeft = Math.ceil((dueDate - new Date()) / (1000 * 60 * 60 * 24));
+      const urgent = daysLeft <= 3;
+      
+      tasksHTML += `
+        <div style="padding:16px;margin-top:12px;background:var(--panel-soft);border-radius:16px;border:1px solid ${urgent ? 'rgba(248,113,113,.3)' : 'rgba(255,255,255,.08)'}">
+          <div style="font-weight:700;margin-bottom:4px">${task.title}</div>
+          <div style="font-size:13px;color:var(--muted)">до ${dueDate.toLocaleDateString('ru-RU', {day:'numeric', month:'long'})}</div>
+          ${task.progress ? `
+            <div style="margin-top:8px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                <span style="color:var(--muted)">Прогресс</span>
+                <span style="color:var(--blue)">${task.progress}%</span>
+              </div>
+              <div style="height:6px;background:var(--panel);border-radius:3px;overflow:hidden">
+                <div style="width:${task.progress}%;height:100%;background:var(--blue)"></div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    });
+    tasksHTML += '</div>';
+  } else {
+    tasksHTML += '<div class="card"><h2>Активные задания</h2><p style="text-align:center;padding:20px 0;color:var(--muted)">Нет активных заданий 🎉</p></div>';
+  }
+  
+  if (doneTasks.length > 0) {
+    tasksHTML += '<div class="card"><h2>Выполненные</h2>';
+    doneTasks.forEach(task => {
+      tasksHTML += `
+        <div style="padding:12px;margin-top:8px;background:var(--panel-soft);border-radius:12px;opacity:0.6">
+          <div style="font-weight:600">${task.title}</div>
+          <div style="font-size:12px;margin-top:2px;color:var(--muted)">✓ Выполнено</div>
+        </div>
+      `;
+    });
+    tasksHTML += '</div>';
+  }
+  
+  commonShell(`
+    <div class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">${icon('book-open')}</span>
+        Family Space
+      </a>
+    </div>
+    <section class="hero">
+      <h1>Учёба 📚</h1>
+      <p class="hero-sub">Задания и дедлайны</p>
+    </section>
+    ${tasksHTML}
+  `, 'study', false);
+}
+
+window.studyPage = studyPage;
 
 // ========== СТРАНИЦА РАСПИСАНИЯ ==========
 async function schedulePage() {
