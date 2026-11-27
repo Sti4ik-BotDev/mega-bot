@@ -171,20 +171,10 @@ function mainMenuKbd(userId) {
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` 
     : 'https://mega-bot-production-347d94a8.up.railway.app'; // fallback
   
-  // Меню для Мартина - ТОЛЬКО Mini App
-  if (userId === MARTIN_ID) {
+  // Меню для Мартина и Лены - ТОЛЬКО Mini App
+  if (userId === MARTIN_ID || userId === LENA_ID) {
     return {inline_keyboard:[
-      [{text:'🌐 Открыть веб-версию', web_app: {url: miniAppUrl}}]
-    ]};
-  }
-  
-  // Меню для Лены - Mini App + Учёба, Заметки, Задания (БЕЗ Дома)
-  if (userId === LENA_ID) {
-    return {inline_keyboard:[
-      [{text:'🌐 Открыть веб-версию', web_app: {url: miniAppUrl}}],
-      [{text:'📚 Учёба', callback_data:'MENU_STUDY'}],
-      [{text:'📝 Заметки', callback_data:'MENU_NOTES'}],
-      [{text:'📂 Задания', callback_data:'MENU_TASKS'}]
+      [{text:'✨ Тык', web_app: {url: miniAppUrl}}]
     ]};
   }
   
