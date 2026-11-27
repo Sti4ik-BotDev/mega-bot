@@ -1426,6 +1426,40 @@ app.put('/api/utilities/bills/:id', (req, res) => {
   }
 });
 
+// ========== API: ЗАГРУЗКА РАСПИСАНИЯ ==========
+app.post('/api/schedule/upload', async (req, res) => {
+  try {
+    const { fileName, fileData, userId } = req.body;
+    
+    // Декодируем base64 в буфер
+    const buffer = Buffer.from(fileData, 'base64');
+    
+    // Сохраняем временно
+    const tempPath = path.join(__dirname, 'temp_schedule.xlsx');
+    fs.writeFileSync(tempPath, buffer);
+    
+    // Парсим через существующий parser
+    const scheduleData = await scheduleParser.parseSchedule(tempPath, config.STUDENT_GROUP);
+    
+    // Сохраняем результат
+    saveScheduleData(scheduleData);
+    
+    // Удаляем временный файл
+    fs.unlinkSync(tempPath);
+    
+    console.log(`✅ Расписание загружено пользователем ${userId}: ${scheduleData.classes.length} пар`);
+    
+    res.json({ 
+      success: true, 
+      message: 'Расписание загружено',
+      classesCount: scheduleData.classes.length 
+    });
+  } catch (err) {
+    console.error('❌ Ошибка загрузки расписания:', err);
+    res.status(500).json({ error: 'Ошибка обработки файла', details: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`🌐 Веб-сервер запущен на порту ${PORT}`);
