@@ -223,10 +223,14 @@ async function init() {
     
     // Загружаем расписание для Лены
     if (!isMartin) {
-      const scheduleRes = await fetch(`${API_BASE}/api/schedule`);
-      const scheduleJson = await scheduleRes.json();
-      scheduleData = scheduleJson.schedule || [];
-      console.log('📚 Загружено расписание:', scheduleData.length, 'дней');
+      try {
+        const scheduleRes = await fetch('/schedule_data.json');
+        const scheduleJson = await scheduleRes.json();
+        scheduleData = scheduleJson.schedule || [];
+        console.log('📚 Загружено расписание:', scheduleData.length, 'пар');
+      } catch (err) {
+        console.error('Ошибка загрузки расписания:', err);
+      }
     }
     
     mi = Math.max(0, MONTHS.findIndex(([y,m])=>y==today.getFullYear()&&m==today.getMonth()));
