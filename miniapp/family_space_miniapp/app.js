@@ -75,22 +75,26 @@ async function homePage() {
   if (!isMartin) {
     try {
       const today = new Date();
-      const dayOfWeek = today.getDay();
       
-      // Загружаем расписание
-      const scheduleRes = await fetch(`${API_BASE}/api/schedule`);
-      const scheduleData = await scheduleRes.json();
-      const schedule = scheduleData.schedule || [];
+      // Загружаем расписание напрямую из файла (не через API!)
+      const scheduleRes = await fetch('/schedule_data.json');
+      const scheduleJson = await scheduleRes.json();
+      const scheduleData = scheduleJson.schedule || [];
+      
+      // Форматируем сегодняшнюю дату как "DD.MM.YYYY"
+      const day = String(today.getDate()).padStart(2, '0');
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const year = today.getFullYear();
+      const todayStr = `${day}.${month}.${year}`;
+      
+      // Ищем пары на сегодня по точной дате
+      const todayClasses = scheduleData.filter(item => item.date === todayStr);
       
       // Загружаем смены
       const shiftsRes = await fetch(`${API_BASE}/api/shifts/lena`);
       const shiftsData = await shiftsRes.json();
       const todayISO = today.toISOString().split('T')[0];
       const todayShifts = (shiftsData.shifts || []).filter(s => s.date === todayISO);
-      
-      // Получаем пары на сегодня
-      const dayIndex = dayOfWeek === 0 ? -1 : dayOfWeek - 1;
-      const todayClasses = (dayIndex >= 0 && dayIndex < schedule.length) ? schedule[dayIndex].classes || [] : [];
       
       if (todayClasses.length > 0 || todayShifts.length > 0) {
         todayWidget = `
@@ -103,7 +107,7 @@ async function homePage() {
                   <div class="today-event study-event">
                     <div class="event-time">${c.time}</div>
                     <div class="event-content">
-                      <div class="event-title">${c.title}</div>
+                      <div class="event-title">${c.subject}</div>
                       <div class="event-meta">${c.teacher ? c.teacher + ' · ' : ''}${c.room ? 'каб. ' + c.room : ''}</div>
                     </div>
                   </div>
