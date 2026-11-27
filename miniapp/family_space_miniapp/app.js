@@ -317,6 +317,9 @@ function renderReminders() {
           <div class="task-due green">Для: ${r.for} · От: ${r.from}</div>
           <div class="tile-sub">${new Date(r.time).toLocaleString('ru-RU')}</div>
         </div>
+        <button class="btn-icon-danger" onclick="deleteReminder(${r.id})" aria-label="Удалить" title="Удалить">
+          🗑️
+        </button>
       </article>
     `).join('');
   } else {
@@ -333,6 +336,9 @@ function renderReminders() {
             <strong>${n.text}</strong>
             <div class="tile-sub">От ${n.from} для ${n.to} · ${new Date(n.createdAt).toLocaleDateString('ru-RU')}</div>
           </div>
+          <button class="btn-icon-danger" onclick="deleteNote(${n.id})" aria-label="Удалить" title="Удалить">
+            🗑️
+          </button>
         </div>
       </article>
     `).join('');
@@ -351,6 +357,34 @@ window.toggleReminder = async (id, completed) => {
   window.remindersData = data;
   renderReminders();
   toast(completed ? 'Выполнено ✓' : 'Отменено');
+};
+
+window.deleteReminder = async (id) => {
+  if (!confirm('Удалить это напоминание?')) return;
+  
+  haptic();
+  await fetch(`${API_BASE}/api/reminders/${id}`, {
+    method: 'DELETE'
+  });
+  
+  const data = await fetch(`${API_BASE}/api/reminders`).then(r => r.json());
+  window.remindersData = data;
+  renderReminders();
+  toast('Удалено 🗑️');
+};
+
+window.deleteNote = async (id) => {
+  if (!confirm('Удалить эту записку?')) return;
+  
+  haptic();
+  await fetch(`${API_BASE}/api/notes/${id}`, {
+    method: 'DELETE'
+  });
+  
+  const data = await fetch(`${API_BASE}/api/reminders`).then(r => r.json());
+  window.remindersData = data;
+  renderReminders();
+  toast('Записка удалена 🗑️');
 };
 
 window.addReminder = async () => {

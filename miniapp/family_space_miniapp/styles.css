@@ -113,6 +113,9 @@ h3{font-size:18px;margin:0;font-weight:800}
 .btn-primary:active{transform:scale(.96)}
 .btn-secondary{background:#ffffff0a;color:var(--text);border:1px solid #ffffff0d}
 .btn-secondary:active{transform:scale(.96)}
+.btn-icon-danger{width:38px;height:38px;border-radius:12px;background:rgba(255,107,107,.12);color:#ff6b6b;border:1px solid rgba(255,107,107,.2);font-size:18px;display:grid;place-items:center;cursor:pointer;transition:.2s}
+.btn-icon-danger:hover{background:rgba(255,107,107,.2);transform:scale(1.05)}
+.btn-icon-danger:active{transform:scale(.9)}
 @keyframes fadeIn{from{opacity:0}}
 @keyframes modalSlide{from{opacity:0;transform:translateY(20px) scale(.95)}}
 @media(min-width:540px){.tile{min-height:174px;padding:21px}.app{padding-top:32px}}

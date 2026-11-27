@@ -1320,6 +1320,22 @@ app.put('/api/reminders/:id', (req, res) => {
   }
 });
 
+// Удалить напоминание
+app.delete('/api/reminders/:id', (req, res) => {
+  const data = loadReminders();
+  data.reminders = data.reminders.filter(r => r.id !== parseInt(req.params.id));
+  saveReminders(data);
+  res.json({ success: true });
+});
+
+// Удалить записку
+app.delete('/api/notes/:id', (req, res) => {
+  const data = loadReminders();
+  data.notes = data.notes.filter(n => n.id !== parseInt(req.params.id));
+  saveReminders(data);
+  res.json({ success: true });
+});
+
 // ========== API: КАЛЕНДАРЬ СМЕН МАРТИНА ==========
 // Получить данные календаря Мартина
 app.get('/api/shifts/martin', (req, res) => {

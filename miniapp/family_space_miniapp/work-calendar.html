@@ -133,6 +133,18 @@ input.large{height:56px;font-size:24px;font-weight:700}
 
 .back-btn{margin-bottom:16px}
 </style>
+<style>
+/* Модальное окно */
+.modal-overlay{position:fixed;inset:0;background:rgba(8,6,14,.8);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.show{opacity:1;pointer-events:auto}
+.modal{background:var(--cal-card);border-radius:24px;padding:24px;max-width:440px;width:90%;margin:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.modal-title{margin:0;font-size:20px;font-weight:700}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--cal-muted);margin-bottom:8px}
+.form-input{width:100%;padding:12px 16px;background:var(--cal-card2);border:1px solid rgba(255,255,255,.1);border-radius:12px;color:#fff;font:400 16px Inter,sans-serif}
+.form-input:focus{outline:none;border-color:#5B6DF6;background:rgba(91,109,246,.05)}
+</style>
 </head>
 <body>
 <div id="app">
@@ -466,18 +478,180 @@ function nextMonth() {
   }
 }
 
+// Открытие шторки дня
+let currentDayData = null;
+
+function openDay(dateStr) {
+  const date = new Date(dateStr);
+  const shifts = calendarData.shifts.filter(s => s.date === dateStr);
+  const mark = calendarData.marks ? calendarData.marks[dateStr] : null;
+  const isOff = calendarData.off ? calendarData.off[dateStr] : false;
+  
+  currentDayData = { dateStr, date, shifts, mark, isOff };
+  
+  showDayModal();
+}
+
+function showDayModal() {
+  const { dateStr, date, shifts } = currentDayData;
+  const dayName = date.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  
+  let modalContent = `
+    <div class="modal-overlay show" id="dayModal" onclick="if(event.target === this) closeDayModal()">
+      <div class="modal" style="max-height:85vh;overflow-y:auto">
+        <div class="modal-header">
+          <h3 class="modal-title">${dayName}</h3>
+          <button class="icon-button" onclick="closeDayModal()">✕</button>
+        </div>
+        <div class="modal-body">
+  `;
+  
+  // Смены
+  if (shifts.length > 0) {
+    modalContent += '<div style="margin-bottom:16px">';
+    shifts.forEach(shift => {
+      modalContent += `
+        <div style="background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.2);border-radius:16px;padding:16px;margin-bottom:12px">
+          <div style="font-weight:700;margin-bottom:8px">${shift.from} — ${shift.to}</div>
+          ${shift.addr ? `<div style="font-size:14px;opacity:.8;margin-bottom:8px">📍 ${shift.addr}</div>` : ''}
+          <div style="font-size:20px;font-weight:800;color:#38BDF8;margin-bottom:12px">${shift.pay ? formatMoney(shift.pay) : 'Сумма не указана'}</div>
+          <div style="display:flex;gap:8px">
+            <label style="display:flex;align-items:center;gap:8px;font-size:14px">
+              <input type="checkbox" ${shift.done ? 'checked' : ''} onchange="toggleShiftDone('${shift.id}')"> Отработано
+            </label>
+            <button class="btn-icon-danger" onclick="deleteShift('${shift.id}')" style="margin-left:auto">🗑️</button>
+          </div>
+        </div>
+      `;
+    });
+    modalContent += '</div>';
+  }
+  
+  // Кнопка добавить смену
+  modalContent += `
+    <button class="btn btn-primary" onclick="showAddShiftForm()" style="width:100%;margin-bottom:12px">
+      + Добавить смену
+    </button>
+  `;
+  
+  modalContent += `
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalContent);
+}
+
+function closeDayModal() {
+  const modal = document.getElementById('dayModal');
+  if (modal) modal.remove();
+  currentDayData = null;
+  render();
+}
+
+function showAddShiftForm() {
+  const modal = document.getElementById('dayModal');
+  if (!modal) return;
+  
+  const modalBody = modal.querySelector('.modal-body');
+  modalBody.innerHTML = `
+    <form id="shiftForm" onsubmit="saveShift(event)">
+      <div class="form-group">
+        <label class="form-label">Время начала</label>
+        <input type="time" name="from" value="10:00" required class="form-input">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Время окончания</label>
+        <input type="time" name="to" value="20:00" required class="form-input">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Адрес ПВЗ</label>
+        <input type="text" name="addr" placeholder="ул. Ленина, 5" class="form-input">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Сумма за смену, ₽</label>
+        <input type="number" name="pay" placeholder="1500" min="0" class="form-input">
+      </div>
+      
+      <div style="display:flex;gap:12px;margin-top:20px">
+        <button type="button" class="btn btn-secondary" onclick="showDayModal()" style="flex:1">Отмена</button>
+        <button type="submit" class="btn btn-primary" style="flex:1">Сохранить</button>
+      </div>
+    </form>
+  `;
+}
+
+async function saveShift(event) {
+  event.preventDefault();
+  const form = event.target;
+  const formData = new FormData(form);
+  
+  const newShift = {
+    id: Date.now().toString(),
+    date: currentDayData.dateStr,
+    from: formData.get('from'),
+    to: formData.get('to'),
+    addr: formData.get('addr') || '',
+    pay: parseFloat(formData.get('pay')) || 0,
+    done: false,
+    paid: false
+  };
+  
+  calendarData.shifts.push(newShift);
+  
+  const endpoint = isMartin ? '/api/shifts/martin' : '/api/shifts/lena';
+  await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(calendarData)
+  });
+  
+  closeDayModal();
+  render();
+}
+
+async function toggleShiftDone(shiftId) {
+  const shift = calendarData.shifts.find(s => s.id === shiftId);
+  if (shift) {
+    shift.done = !shift.done;
+    
+    const endpoint = isMartin ? '/api/shifts/martin' : '/api/shifts/lena';
+    await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(calendarData)
+    });
+    
+    showDayModal(); // Перерисовать модалку
+  }
+}
+
+async function deleteShift(shiftId) {
+  if (!confirm('Удалить эту смену?')) return;
+  
+  calendarData.shifts = calendarData.shifts.filter(s => s.id !== shiftId);
+  
+  const endpoint = isMartin ? '/api/shifts/martin' : '/api/shifts/lena';
+  await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(calendarData)
+  });
+  
+  closeDayModal();
+  render();
+}
+
 function goBack() {
   window.location.href = 'index.html';
 }
 
 function attachEventListeners() {
   // События добавлены через onclick в HTML
-}
-
-// Открытие шторки дня
-function openDay(dateStr) {
-  console.log('Opening day:', dateStr);
-  // TODO: Реализовать шторку для редактирования дня
 }
 
 // Запуск приложения
