@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>График работы</title>
 <style>
-:root{--bg:#1A1625;--s:#231E33;--s2:#2D2740;--mut:#A9A3BD;--line:rgba(255,255,255,.08);--red:#F87171;--blue:#38BDF8;--ind:linear-gradient(135deg,#5B6DF6,#7F5AF0)}
+:root{--bg:#1A1625;--s:#231E33;--s2:#2D2740;--mut:#A9A3BD;--line:rgba(255,255,255,.08);--red:#F87171;--blue:#38BDF8;--purple:#A855F7;--ind:linear-gradient(135deg,#5B6DF6,#7F5AF0)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{color-scheme:dark}
 body{margin:0;background-color:var(--bg);background-image:radial-gradient(circle at 50% 0,rgba(127,90,240,.22),rgba(26,22,37,0) 65%);background-repeat:no-repeat;color:#fff;font:400 15px/22px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
@@ -40,6 +40,7 @@ b{font-weight:700}
 .c.today{border:2px solid #fff;box-shadow:0 0 12px rgba(255,255,255,.28)}
 .c .oz{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:2px;background:linear-gradient(90deg,#38BDF8,#2563EB)}
 .c .oz.ok{background:#fff}
+.c .oz.purple{background:linear-gradient(90deg,#A855F7,#7C3AED)}
 .c .mk{position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;font:700 9px/14px sans-serif;text-align:center;color:#0b2a14;background:#4ADE80}
 .c .mk.no{background:var(--red);color:#fff}
 .c .py{position:absolute;top:2px;left:3px;font-size:11px;line-height:14px}
@@ -68,6 +69,7 @@ b{font-weight:700}
 .hdl{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:0 auto 14px}
 .r{display:flex;gap:10px;margin-top:14px}
 .oz2{margin-top:14px;border-radius:20px;padding:16px;background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(37,99,235,.18));border:1px solid rgba(56,189,248,.18)}
+.oz2.purple{background:linear-gradient(135deg,rgba(168,85,247,.22),rgba(124,58,237,.18));border:1px solid rgba(168,85,247,.18)}
 .ozt{font-size:14px;font-weight:700}.adr{color:var(--mut);font-size:12px}
 .sum{font-size:22px;line-height:30px;font-weight:700;margin:4px 0 8px;font-variant-numeric:tabular-nums}.sum.no{font-size:18px;color:var(--blue)}
 .tg{display:flex;justify-content:space-between;align-items:center;min-height:44px}
@@ -268,14 +270,14 @@ function render(){
     if(+dt===+today)cls+=" today";
     
     const P=periods();
-    h+=`<div class="${cls}" ${k||!isMartin?`data-a="day" data-id="${id}"`:""}><b>${d}</b>${sub?`<small>${sub}</small>`:""}${v===1?'<span class="mk">✓</span>':v===2?'<span class="mk no">✕</span>':""}${P.some(p=>iso(p.pd)===id)?'<span class="py">💰</span>':""}${sh.length?`<span class="oz${sh.every(x=>x.done)?" ok":""}"></span>`:""}</div>`;
+    h+=`<div class="${cls}" ${k||!isMartin?`data-a="day" data-id="${id}"`:""}><b>${d}</b>${sub?`<small>${sub}</small>`:""}${v===1?'<span class="mk">✓</span>':v===2?'<span class="mk no">✕</span>':""}${P.some(p=>iso(p.pd)===id)?'<span class="py">💰</span>':""}${sh.length?`<span class="oz${sh.every(x=>x.done)?" ok":""}${!isMartin?" purple":""}"></span>`:""}</div>`;
   }
   
   h+=`</div><div class="leg">`;
   if(isMartin){
     h+=`<span><i style="background:#FF6F5F"></i>День</span><span><i style="background:#9B5CF0"></i>Ночь</span>`;
   }
-  h+=`<span><i style="background:#38BDF8;height:3px;vertical-align:3px"></i>${isMartin?'Озон':'Смена'}</span><span><i style="background:#22C55E"></i>Мой выходной</span>${isMartin?'<span>💰 Выплата</span>':''}</div>`;
+  h+=`<span><i style="background:${isMartin?'#38BDF8':'#A855F7'};height:3px;vertical-align:3px"></i>${isMartin?'Озон':'Wildberries'}</span><span><i style="background:#22C55E"></i>Мой выходной</span>${isMartin?'<span>💰 Выплата</span>':''}</div>`;
   
   // Выплаты по периодам
   if(isMartin || st.shifts.length>0){
@@ -344,19 +346,19 @@ function sheet(){
   
   // Смены
   list.forEach(x=>{
-    if(cur.edit===x.id){h+=`<div class="oz2">${form()}</div>`;return;}
+    if(cur.edit===x.id){h+=`<div class="oz2${!isMartin?' purple':''}">${form()}</div>`;return;}
     const t=TYPES[x.type]||TYPES.full,pi=payInfo(x.date),has=x.pay>0;
     let pt="Вне расчёта (до 16.11)";
     if(pi){const df=Math.round((pi.pd-today)/DAY);pt=`Период ${pi.label} · выплата ${pi.pd.getDate()} ${MG[pi.pd.getMonth()]} (${df<0?"выплачено":df==0?"сегодня":"через "+df+" дн."})`;}
-    h+=`<div class="oz2"><div class="ozt">${t.name} · ${esc(x.from)}–${esc(x.to)} · ${dur(x.from,x.to)}</div>${x.addr?`<div class="adr">${esc(x.addr)}</div>`:""}
+    h+=`<div class="oz2${!isMartin?' purple':''}"><div class="ozt">${t.name} · ${esc(x.from)}–${esc(x.to)} · ${dur(x.from,x.to)}</div>${x.addr?`<div class="adr">${esc(x.addr)}</div>`:""}
     <div class="sum${has?"":" no"}">${has?money(x.pay):"не указана"}</div>
     <div class="tg"><span>Отработал</span>${tog(x.id,"done",x.done,false)}</div><div class="tg"><span>Оплачено</span>${tog(x.id,"paid",x.paid,!has)}</div>
     <div class="mut sm">${pt}</div><div class="r"><button class="b" data-a="edit" data-s="${x.id}">Изменить</button></div>
     <button class="tx red" data-a="del" data-s="${x.id}">${cur.del===x.id?"Точно удалить?":"Удалить"}</button></div>`;
   });
   
-  if(cur.adding)h+=`<div class="oz2">${form()}</div>`;
-  else if(!cur.edit)h+=`<div class="r"><button class="${n||isShift(k)?"b2":"b"}" data-a="add">+ Добавить смену ${isMartin?'Озона':''}</button></div>`;
+  if(cur.adding)h+=`<div class="oz2${!isMartin?' purple':''}">${form()}</div>`;
+  else if(!cur.edit)h+=`<div class="r"><button class="${n||isShift(k)?"b2":"b"}" data-a="add">+ Добавить смену ${isMartin?'Озона':'Wildberries'}</button></div>`;
   h+=`<button class="tx" data-a="off" style="margin-top:6px">${st.off[id]?"Убрать мой выходной":"Поставить выходной"}</button>`;
   
   $("panel").innerHTML=h;

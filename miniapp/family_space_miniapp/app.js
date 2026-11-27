@@ -51,7 +51,13 @@ function commonShell(content, active) {
 }
 
 // ========== ГЛАВНАЯ СТРАНИЦА ==========
-function homePage() {
+async function homePage() {
+  // Определяем пользователя
+  const userId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 881304735;
+  const userRes = await fetch(`${API_BASE}/api/user/${userId}`);
+  const user = await userRes.json();
+  const isMartin = user.role === 'martin';
+  
   commonShell(`
     <div class="topbar">
       <div class="brand">
@@ -62,7 +68,7 @@ function homePage() {
     <section class="hero">
       <p class="eyebrow">Ваш уютный цифровой дом</p>
       <h1>Всё своё —<br>в одном месте ✨</h1>
-      <p class="hero-sub">Покупки, коммуналка, напоминания и расписание.</p>
+      <p class="hero-sub">Покупки, коммуналка, напоминания${isMartin ? '' : ' и расписание'}.</p>
     </section>
     <div class="grid">
       <a class="tile home" href="shopping.html">
@@ -86,18 +92,18 @@ function homePage() {
           <span class="tile-sub">Напоминания и записки</span>
         </span>
       </a>
-      <a class="tile ai" href="schedule.html">
+      ${!isMartin ? `<a class="tile ai" href="schedule.html">
         <span class="tile-icon">${icon('calendar')}</span>
         <span>
           <span class="tile-title">Расписание</span>
           <span class="tile-sub">Учебная неделя</span>
         </span>
-      </a>
+      </a>` : ''}
       <a class="tile home" href="work-calendar.html">
         <span class="tile-icon">${icon('briefcase-business')}</span>
         <span>
           <span class="tile-title">График работы</span>
-          <span class="tile-sub">Смены и практика</span>
+          <span class="tile-sub">${isMartin ? 'Практика и Озон' : 'Смены Wildberries'}</span>
         </span>
       </a>
     </div>
