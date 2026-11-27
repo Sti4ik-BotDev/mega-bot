@@ -110,7 +110,7 @@ let userName = '';
 // Константы для практики (только для Мартина)
 const CYCLE=["ночь","отсыпной","выходной","день"];
 const START=new Date(2026,9,14),END=new Date(2026,11,27),DAY=864e5,GOAL=300,HOURS=12;
-const MONTHS=[[2026,9],[2026,10],[2026,11],[2027,0]];
+let MONTHS = [];
 const MNOM=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
 const MG=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 const SM=["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
@@ -171,18 +171,40 @@ function ms(y,m){
 
 // Загрузка данных
 async function init() {
-  const userRes = await fetch(`${API_BASE}/api/user/${userId}`);
-  const user = await userRes.json();
-  userName = user.name;
-  isMartin = user.role === 'martin';
-  
-  const endpoint = isMartin ? '/api/shifts/martin' : '/api/shifts/lena';
-  const res = await fetch(endpoint);
-  st = await res.json();
-  
-  mi = Math.max(0, MONTHS.findIndex(([y,m])=>y==today.getFullYear()&&m==today.getMonth()));
-  
-  render();
+  try {
+    const userRes = await fetch(`${API_BASE}/api/user/${userId}`);
+    const user = await userRes.json();
+    userName = user.name;
+    isMartin = user.role === 'martin';
+    
+    // Разные месяцы для Мартина и Лены
+    if (isMartin) {
+      MONTHS = [[2026,9],[2026,10],[2026,11],[2027,0]]; // Октябрь, Ноябрь, Декабрь, Январь
+    } else {
+      MONTHS = [[2026,10],[2026,11],[2027,0]]; // Ноябрь, Декабрь, Январь (БЕЗ октября)
+    }
+    
+    const endpoint = isMartin ? '/api/shifts/martin' : '/api/shifts/lena';
+    const res = await fetch(endpoint);
+    st = await res.json();
+    
+    // Если данных нет, инициализируем пустым объектом
+    if (!st || typeof st !== 'object') {
+      st = {marks:{}, shifts:[], lastAddr:"", off:{}};
+    }
+    if (!st.marks) st.marks = {};
+    if (!st.shifts) st.shifts = [];
+    if (!st.off) st.off = {};
+    if (!st.lastAddr) st.lastAddr = "";
+    
+    mi = Math.max(0, MONTHS.findIndex(([y,m])=>y==today.getFullYear()&&m==today.getMonth()));
+    if (mi === -1) mi = 0; // Если текущий месяц не найден, показываем первый
+    
+    render();
+  } catch (err) {
+    console.error('Ошибка инициализации:', err);
+    document.getElementById('app').innerHTML = `<div style="padding:20px;text-align:center"><h2>Ошибка загрузки</h2><p>${err.message}</p><button class="b" onclick="init()">Попробовать снова</button></div>`;
+  }
 }
 
 // Сохранение данных
