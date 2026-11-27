@@ -1,0 +1,13 @@
+{
+  "marks": {},
+  "shifts": [],
+  "lastAddr": "",
+  "off": {},
+  "practice": {
+    "startDate": "2026-10-14",
+    "endDate": "2026-12-27",
+    "cycle": ["ночь", "отсыпной", "выходной", "день"],
+    "goalHours": 300,
+    "hoursPerShift": 12
+  }
+}

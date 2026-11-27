@@ -93,6 +93,13 @@ function homePage() {
           <span class="tile-sub">Учебная неделя</span>
         </span>
       </a>
+      <a class="tile home" href="work-calendar.html">
+        <span class="tile-icon">${icon('briefcase-business')}</span>
+        <span>
+          <span class="tile-title">График работы</span>
+          <span class="tile-sub">Смены и практика</span>
+        </span>
+      </a>
     </div>
   `, 'home');
 }

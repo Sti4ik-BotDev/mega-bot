@@ -8,9 +8,520 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<style>
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 4px;
+  border-radius: 16px;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  font: 600 14px/20px Inter, sans-serif;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tab.active {
+  background: linear-gradient(135deg, #5B6DF6, #7F5AF0);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(91, 109, 246, 0.3);
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+.meter-card {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(37, 99, 235, 0.1));
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.meter-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.meter-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.2);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.meter-info h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.meter-info .mut {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+}
+
+.meter-current {
+  font-size: 32px;
+  font-weight: 800;
+  margin: 12px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-current small {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.meter-history {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.bill-photo-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.bill-photo-card:hover {
+  border-color: rgba(91, 109, 246, 0.5);
+  background: rgba(91, 109, 246, 0.05);
+}
+
+.bill-photo-card .icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.bill-preview {
+  max-width: 100%;
+  border-radius: 12px;
+  margin-top: 12px;
+}
+
+.bill-item {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.bill-thumbnail {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.bill-details {
+  flex: 1;
+}
+
+.bill-details h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bill-amount {
+  font-size: 20px;
+  font-weight: 700;
+  color: #38BDF8;
+  font-variant-numeric: tabular-nums;
+}
+
+.paid-badge {
+  background: rgba(74, 222, 128, 0.2);
+  color: #4ADE80;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.input-group {
+  margin-bottom: 16px;
+}
+
+.input-group label {
+  display: block;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.input-group input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: #fff;
+  font: 400 16px/24px Inter, sans-serif;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #5B6DF6;
+  background: rgba(91, 109, 246, 0.05);
+}
+
+.reminder-box {
+  background: linear-gradient(135deg, rgba(248, 113, 113, 0.15), rgba(239, 68, 68, 0.1));
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.reminder-box h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reminder-box ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+#file-input {
+  display: none;
+}
+</style>
 </head>
 <body>
+<div class="container">
+  <div class="header-section">
+    <button class="back-btn" onclick="goBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+    </button>
+    <div class="header-info">
+      <h1>💰 Коммуналка</h1>
+      <p class="subtitle">Управление счетами и показаниями</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('meters')">💧 Счётчики</button>
+    <button class="tab" onclick="switchTab('bills')">📸 Счета</button>
+    <button class="tab" onclick="switchTab('payments')">💳 Оплата</button>
+  </div>
+
+  <!-- Вкладка: Показания счётчиков -->
+  <div id="meters-tab" class="tab-content active">
+    <div class="reminder-box">
+      <h4>🔔 Напоминание</h4>
+      <ul>
+        <li>Каждое <strong>15 число</strong> в 10:00</li>
+        <li>Оплатить коммуналку</li>
+        <li>Передать показания ХВС и ГВС</li>
+      </ul>
+    </div>
+
+    <div class="meter-card">
+      <div class="meter-header">
+        <div class="meter-icon">❄️</div>
+        <div class="meter-info">
+          <h3>Холодная вода (ХВС)</h3>
+          <p class="mut">Последнее показание: <span id="cold-last-date">—</span></p>
+        </div>
+      </div>
+      <div class="meter-current" id="cold-current">— <small>м³</small></div>
+      <div class="meter-history" id="cold-history"></div>
+    </div>
+
+    <div class="meter-card">
+      <div class="meter-header">
+        <div class="meter-icon">🔥</div>
+        <div class="meter-info">
+          <h3>Горячая вода (ГВС)</h3>
+          <p class="mut">Последнее показание: <span id="hot-last-date">—</span></p>
+        </div>
+      </div>
+      <div class="meter-current" id="hot-current">— <small>м³</small></div>
+      <div class="meter-history" id="hot-history"></div>
+    </div>
+
+    <button class="btn" onclick="showMeterForm()">+ Передать показания</button>
+  </div>
+
+  <!-- Вкладка: Счета -->
+  <div id="bills-tab" class="tab-content">
+    <div class="bill-photo-card" onclick="triggerFileUpload()">
+      <div class="icon">📸</div>
+      <h3>Загрузить счёт</h3>
+      <p class="mut">Нажмите чтобы прикрепить фото</p>
+    </div>
+    <input type="file" id="file-input" accept="image/*" onchange="handleFileUpload(event)">
+
+    <h3 style="margin: 24px 0 16px;">📂 Архив счетов</h3>
+    <div id="bills-list"></div>
+  </div>
+
+  <!-- Вкладка: Оплата -->
+  <div id="payments-tab" class="tab-content">
+    <h3 style="margin-bottom: 16px;">К оплате</h3>
+    <div id="payments-list"></div>
+  </div>
+</div>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js"></script>
+<script>
+// Инициализация Telegram WebApp
+let tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+const userId = tg?.initDataUnsafe?.user?.id || 881304735; // Fallback для локального теста
+let userName = '';
+
+// Загрузка данных при старте
+async function init() {
+  const userRes = await fetch(`/api/user/${userId}`);
+  const user = await userRes.json();
+  userName = user.name;
+  
+  await loadMeters();
+  await loadBills();
+  await loadPayments();
+}
+
+// Переключение вкладок
+function switchTab(tabName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  
+  event.target.classList.add('active');
+  document.getElementById(tabName + '-tab').classList.add('active');
+}
+
+// ========== СЧЁТЧИКИ ==========
+async function loadMeters() {
+  const res = await fetch('/api/meters');
+  const data = await res.json();
+  
+  if (data.readings.length === 0) {
+    document.getElementById('cold-current').innerHTML = '— <small>м³</small>';
+    document.getElementById('hot-current').innerHTML = '— <small>м³</small>';
+    return;
+  }
+  
+  // Последнее показание
+  const last = data.readings[data.readings.length - 1];
+  const lastDate = new Date(last.date).toLocaleDateString('ru-RU');
+  
+  document.getElementById('cold-current').innerHTML = `${last.coldWater} <small>м³</small>`;
+  document.getElementById('hot-current').innerHTML = `${last.hotWater} <small>м³</small>`;
+  document.getElementById('cold-last-date').textContent = lastDate;
+  document.getElementById('hot-last-date').textContent = lastDate;
+  
+  // История (последние 5 показаний)
+  const recent = data.readings.slice(-5).reverse();
+  
+  let coldHistory = '';
+  let hotHistory = '';
+  
+  recent.forEach((r, i) => {
+    const date = new Date(r.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    const diff = i < recent.length - 1 ? ` (+${(r.coldWater - recent[i + 1].coldWater).toFixed(1)})` : '';
+    coldHistory += `<div class="history-item"><span>${date}</span><span>${r.coldWater} м³${diff}</span></div>`;
+  });
+  
+  recent.forEach((r, i) => {
+    const date = new Date(r.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    const diff = i < recent.length - 1 ? ` (+${(r.hotWater - recent[i + 1].hotWater).toFixed(1)})` : '';
+    hotHistory += `<div class="history-item"><span>${date}</span><span>${r.hotWater} м³${diff}</span></div>`;
+  });
+  
+  document.getElementById('cold-history').innerHTML = coldHistory || '<p class="mut">Нет истории</p>';
+  document.getElementById('hot-history').innerHTML = hotHistory || '<p class="mut">Нет истории</p>';
+}
+
+function showMeterForm() {
+  const coldValue = prompt('Введите показания ХВС (холодная вода), м³:');
+  if (!coldValue) return;
+  
+  const hotValue = prompt('Введите показания ГВС (горячая вода), м³:');
+  if (!hotValue) return;
+  
+  submitMeterReadings(parseFloat(coldValue), parseFloat(hotValue));
+}
+
+async function submitMeterReadings(cold, hot) {
+  await fetch('/api/meters', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      coldWater: cold,
+      hotWater: hot,
+      submittedBy: userName,
+      date: new Date().toISOString()
+    })
+  });
+  
+  await loadMeters();
+  alert('✅ Показания переданы!');
+}
+
+// ========== СЧЕТА ==========
+async function loadBills() {
+  const res = await fetch('/api/utilities/bills');
+  const data = await res.json();
+  
+  const list = document.getElementById('bills-list');
+  
+  if (data.bills.length === 0) {
+    list.innerHTML = '<p class="mut" style="text-align:center;padding:20px;">Счетов пока нет</p>';
+    return;
+  }
+  
+  list.innerHTML = data.bills.reverse().map(bill => `
+    <div class="bill-item">
+      ${bill.photoUrl ? `<img src="${bill.photoUrl}" class="bill-thumbnail">` : '<div class="bill-thumbnail">📄</div>'}
+      <div class="bill-details">
+        <h4>${bill.period || 'Счёт'}</h4>
+        <p class="mut">${new Date(bill.date).toLocaleDateString('ru-RU')}</p>
+        <div class="bill-amount">${bill.amount.toLocaleString('ru-RU')} ₽</div>
+      </div>
+      ${bill.paid ? '<span class="paid-badge">✓ Оплачено</span>' : ''}
+    </div>
+  `).join('');
+}
+
+function triggerFileUpload() {
+  document.getElementById('file-input').click();
+}
+
+async function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  // В реальной версии здесь был бы upload на сервер
+  // Для упрощённой версии просто сохраняем локальную ссылку
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const amount = prompt('Введите сумму из счёта, ₽:');
+    if (!amount) return;
+    
+    const period = prompt('Период (например: Ноябрь 2026):');
+    
+    await fetch('/api/utilities/bills', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: parseFloat(amount),
+        period: period || '',
+        photoUrl: e.target.result, // base64 для упрощения
+        uploadedBy: userName,
+        date: new Date().toISOString()
+      })
+    });
+    
+    await loadBills();
+    alert('✅ Счёт добавлен!');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ========== ОПЛАТА ==========
+async function loadPayments() {
+  const res = await fetch('/api/utilities');
+  const data = await res.json();
+  
+  const list = document.getElementById('payments-list');
+  const pending = data.bills.filter(b => b.status === 'pending');
+  
+  if (pending.length === 0) {
+    list.innerHTML = '<p class="mut" style="text-align:center;padding:20px;">Все счета оплачены! 🎉</p>';
+    return;
+  }
+  
+  list.innerHTML = pending.map(bill => `
+    <div class="bill-item">
+      <div class="bill-details">
+        <h4>${bill.name}</h4>
+        <p class="mut">До ${new Date(bill.dueDate).toLocaleDateString('ru-RU')}</p>
+        <div class="bill-amount">${bill.amount.toLocaleString('ru-RU')} ₽</div>
+      </div>
+      <button class="btn-secondary" onclick="markAsPaid(${bill.id})">Оплатить</button>
+    </div>
+  `).join('');
+}
+
+async function markAsPaid(id) {
+  await fetch(`/api/utilities/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paidBy: userName })
+  });
+  
+  await loadPayments();
+  alert('✅ Счёт отмечен как оплаченный!');
+}
+
+function goBack() {
+  window.location.href = 'index.html';
+}
+
+// Запуск
+init();
+</script>
 </body>
 </html>

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>График работы</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+:root{
+  --cal-bg:#1A1625;
+  --cal-card:#231E33;
+  --cal-card2:#2D2740;
+  --cal-muted:#A9A3BD;
+  --cal-line:rgba(255,255,255,.08);
+  --cal-red:#F87171;
+  --cal-blue:#38BDF8;
+  --cal-green:#4ADE80;
+  --cal-purple:#8B5CF6;
+  --cal-gradient:linear-gradient(135deg,#5B6DF6,#7F5AF0);
+}
+body{
+  margin:0;
+  background:var(--cal-bg);
+  background-image:radial-gradient(circle at 50% 0,rgba(127,90,240,.22),rgba(26,22,37,0) 65%);
+  color:#fff;
+  font:400 15px/22px Inter,system-ui,-apple-system,sans-serif;
+  padding:16px 16px calc(32px + env(safe-area-inset-bottom));
+}
+#app{max-width:480px;margin:0 auto}
+h1{font-size:28px;line-height:34px;font-weight:800;margin:4px 0 6px;letter-spacing:-.5px}
+h2{font-size:18px;line-height:24px;font-weight:700;margin:0}
+h3{font-size:20px;line-height:26px;font-weight:700;margin:0 0 2px}
+.mut{color:var(--cal-muted);font-size:13px;line-height:18px}
+.card{background:var(--cal-card);border-radius:24px;padding:20px;margin-top:16px}
+.hero .mut{font-size:14px}
+.hero b{color:#fff}
+
+/* Прогресс (только для Мартина с практикой) */
+.prog{display:flex;gap:16px;align-items:center}
+.ring{flex:none;width:60px;height:60px;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring i{position:absolute;inset:0;display:grid;place-items:center;font:700 13px Inter,sans-serif;font-style:normal}
+.big{font-size:22px;line-height:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.warn{color:var(--cal-red)}
+
+/* Навигация месяцев */
+.mh{display:flex;align-items:center;justify-content:space-between;margin-top:24px}
+.nav{width:44px;height:44px;border:0;border-radius:14px;background:var(--cal-card2);color:#fff;font-size:20px;cursor:pointer}
+.nav:disabled{opacity:.3;cursor:not-allowed}
+.mt{text-align:center}
+
+/* Календарная сетка */
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.dow{text-align:center;color:var(--cal-muted);font-size:13px;padding-bottom:2px}
+.c{position:relative;min-height:54px;border-radius:14px;background:#1E1A2B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;border:1px solid transparent}
+.c b{font-size:16px;line-height:18px}
+.c small{font-size:10px;font-weight:500;line-height:12px;color:rgba(255,255,255,.88);white-space:nowrap}
+
+/* Типы дней для Мартина */
+.c.day{background:linear-gradient(135deg,#FF8A5B,#FF5E62)} /* день практики */
+.c.night{background:linear-gradient(135deg,#8B5CF6,#EC4899)} /* ночь практики */
+.c.rest{background:#252035} /* отсыпной */
+.c.rest b{color:var(--cal-muted)}
+.c.weekend{background:#211D2E} /* выходной по графику */
+.c.weekend b{color:#8D86A6}
+.c.empty{background:transparent;cursor:default} /* вне графика */
+.c.empty b{color:rgba(169,163,189,.42)}
+
+/* Мой выходной */
+.c.myoff{background:linear-gradient(135deg,#14B8A6,#22C55E)}
+.c.free{background:#231F32;border-color:rgba(56,189,248,.35)}
+
+/* Сегодня */
+.c.today{border:2px solid #fff;box-shadow:0 0 12px rgba(255,255,255,.28)}
+
+/* Индикаторы */
+.c .shift-indicator{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--cal-blue),#2563EB)}
+.c .shift-indicator.done{background:#fff}
+.c .mark{position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;font:700 9px/14px sans-serif;text-align:center;color:#0b2a14;background:var(--cal-green)}
+.c .mark.no{background:var(--cal-red);color:#fff}
+.c .pay-day{position:absolute;top:2px;left:3px;font-size:11px;line-height:14px}
+
+/* Легенда */
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;color:var(--cal-muted);font-size:12px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* Таблица выплат */
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--cal-line);font-size:14px}
+.row:last-of-type{border-bottom:0}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tot{font-weight:700;font-size:15px}
+.due{margin-top:8px;padding:12px 14px;border-radius:14px;background:rgba(56,189,248,.12);color:var(--cal-blue);display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+
+/* Кнопки */
+.b,.b2{font:600 15px Inter,system-ui,sans-serif;border:0;color:#fff;border-radius:14px;cursor:pointer;height:48px;width:100%}
+.b{background:var(--cal-gradient)}
+.b2{background:var(--cal-card2);border:1px solid rgba(255,255,255,.12)}
+.b2.on{background:rgba(74,222,128,.18);border-color:var(--cal-green);color:var(--cal-green)}
+.b:active,.b2:active{transform:scale(.98)}
+
+/* Шторка дня */
+.overlay{position:fixed;inset:0;background:rgba(8,6,14,.6);opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:flex-end;z-index:5}
+.overlay.open{opacity:1;pointer-events:auto}
+.panel{width:100%;max-width:480px;margin:0 auto;max-height:90%;overflow:auto;background:var(--cal-card);border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s}
+.overlay.open .panel{transform:none}
+.handle{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:0 auto 14px}
+
+/* Карточка смены */
+.shift-card{margin-top:14px;border-radius:20px;padding:16px;background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(37,99,235,.18));border:1px solid rgba(56,189,248,.18)}
+.shift-title{font-size:14px;font-weight:700}
+.shift-addr{color:var(--cal-muted);font-size:12px}
+.shift-sum{font-size:22px;line-height:30px;font-weight:700;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.shift-sum.empty{font-size:18px;color:var(--cal-blue)}
+
+/* Переключатель */
+.toggle-row{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.toggle{width:52px;height:32px;border-radius:16px;border:0;background:#38314F;position:relative;transition:background .2s;cursor:pointer}
+.toggle:before{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--cal-muted);transition:transform .2s,background .2s}
+.toggle.on{background:var(--cal-green)}
+.toggle.on:before{transform:translateX(20px);background:#fff}
+
+/* Форма */
+label{display:block;color:var(--cal-muted);font-size:13px;margin:14px 0 6px}
+input{width:100%;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:var(--cal-card2);color:#fff;font:400 16px Inter,system-ui,sans-serif;padding:0 14px}
+input.large{height:56px;font-size:24px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.r{display:flex;gap:10px;margin-top:14px}
+
+/* Чипсы выбора типа смены */
+.chips{display:flex;gap:8px;margin-top:14px}
+.chip{flex:1;height:40px;border-radius:12px;border:0;background:var(--cal-card2);color:var(--cal-muted);font:500 13px Inter,system-ui,sans-serif;cursor:pointer}
+.chip.on{background:linear-gradient(135deg,var(--cal-blue),#2563EB);color:#fff;font-weight:600}
+
+.back-btn{margin-bottom:16px}
+</style>
+</head>
+<body>
+<div id="app">
+  <button class="b2 back-btn" onclick="goBack()">← Назад</button>
+  <div class="hero">
+    <h1 id="userName">График работы</h1>
+    <div class="mut" id="userInfo">Загрузка...</div>
+  </div>
+  <div id="content"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel" id="panel"></div>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+// Инициализация Telegram WebApp
+let tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+// Определение пользователя
+const userId = tg?.initDataUnsafe?.user?.id || 881304735; // Fallback для локального теста
+let userName = '';
+let userRole = '';
+let isMartin = false;
+
+// Данные календаря
+let calendarData = { marks: {}, shifts: [], lastAddr: '', off: {} };
+let practiceConfig = null;
+let currentMonthIndex = 0;
+let months = [];
+
+// Инициализация
+async function init() {
+  // Определяем пользователя
+  const userRes = await fetch(`/api/user/${userId}`);
+  const user = await userRes.json();
+  userName = user.name;
+  userRole = user.role;
+  isMartin = userRole === 'martin';
+  
+  document.getElementById('userName').textContent = `График работы — ${userName}`;
+  
+  // Загружаем данные календаря
+  const endpoint = isMartin ? '/api/shifts/martin' : '/api/shifts/lena';
+  const res = await fetch(endpoint);
+  calendarData = await res.json();
+  
+  // Настройка месяцев для отображения
+  const today = new Date();
+  const startMonth = new Date(2026, 10, 1); // Ноябрь 2026
+  const endMonth = new Date(2027, 0, 31); // Январь 2027
+  
+  months = [];
+  for (let d = new Date(startMonth); d <= endMonth; d.setMonth(d.getMonth() + 1)) {
+    months.push([d.getFullYear(), d.getMonth()]);
+  }
+  
+  // Находим текущий месяц
+  currentMonthIndex = months.findIndex(([y, m]) => y === today.getFullYear() && m === today.getMonth());
+  if (currentMonthIndex === -1) currentMonthIndex = 0;
+  
+  // Если Мартин - загружаем конфиг практики
+  if (isMartin && calendarData.practice) {
+    practiceConfig = calendarData.practice;
+  }
+  
+  render();
+}
+
+// Отрисовка календаря
+function render() {
+  const content = document.getElementById('content');
+  let html = '';
+  
+  // Прогресс практики (только для Мартина)
+  if (isMartin && practiceConfig) {
+    html += renderProgress();
+  }
+  
+  // Навигация по месяцам
+  html += renderMonthNav();
+  
+  // Календарная сетка
+  html += renderCalendarGrid();
+  
+  // Статистика и выплаты
+  html += renderStats();
+  
+  content.innerHTML = html;
+  attachEventListeners();
+}
+
+function renderProgress() {
+  // Подсчёт отработанных часов практики
+  let workedHours = 0;
+  for (const dateStr in calendarData.marks) {
+    if (calendarData.marks[dateStr] === 1) {
+      workedHours += practiceConfig.hoursPerShift;
+    }
+  }
+  
+  const goalHours = practiceConfig.goalHours;
+  const progress = Math.min(1, workedHours / goalHours);
+  const percent = Math.round(progress * 100);
+  const remaining = Math.max(0, goalHours - workedHours);
+  
+  return `
+    <div class="card prog">
+      <div class="ring">
+        <svg width="60" height="60">
+          <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/>
+          <circle cx="30" cy="30" r="24" fill="none" stroke="url(#grad)" stroke-width="6" stroke-linecap="round" 
+                  stroke-dasharray="${(progress * 150.8).toFixed(1)} 150.8"/>
+          <defs>
+            <linearGradient id="grad">
+              <stop offset="0" stop-color="#5B6DF6"/>
+              <stop offset="1" stop-color="#7F5AF0"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <i>${percent}%</i>
+      </div>
+      <div>
+        <div class="big">${workedHours} из ${goalHours} ч</div>
+        <div class="mut">${remaining === 0 ? 'Норма практики набрана! 🎉' : `Осталось отработать ${remaining} часов`}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMonthNav() {
+  const [year, month] = months[currentMonthIndex];
+  const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  
+  const stats = getMonthStats(year, month);
+  
+  return `
+    <div class="mh">
+      <button class="nav" onclick="prevMonth()" ${currentMonthIndex === 0 ? 'disabled' : ''}>‹</button>
+      <div class="mt">
+        <h2>${monthNames[month]} ${year}</h2>
+        <div class="mut">${stats.shiftsCount} смен · ${formatMoney(stats.totalEarned)}</div>
+      </div>
+      <button class="nav" onclick="nextMonth()" ${currentMonthIndex === months.length - 1 ? 'disabled' : ''}>›</button>
+    </div>
+  `;
+}
+
+function renderCalendarGrid() {
+  const [year, month] = months[currentMonthIndex];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  let html = '<div class="grid">';
+  
+  // Дни недели
+  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(day => {
+    html += `<div class="dow">${day}</div>`;
+  });
+  
+  // Пустые ячейки в начале
+  const firstDay = new Date(year, month, 1);
+  const leadingDays = (firstDay.getDay() + 6) % 7;
+  for (let i = 0; i < leadingDays; i++) {
+    html += '<div></div>';
+  }
+  
+  // Дни месяца
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(year, month, day);
+    const dateStr = formatDate(date);
+    html += renderDayCell(date, dateStr, today);
+  }
+  
+  html += '</div>';
+  
+  // Легенда
+  html += '<div class="leg">';
+  if (isMartin) {
+    html += '<span><i style="background:#FF6F5F"></i>День практики</span>';
+    html += '<span><i style="background:#9B5CF0"></i>Ночь практики</span>';
+  }
+  html += '<span><i style="background:#38BDF8;height:3px;vertical-align:3px"></i>Смена</span>';
+  html += '<span><i style="background:#22C55E"></i>Мой выходной</span>';
+  html += '</div>';
+  
+  return html;
+}
+
+function renderDayCell(date, dateStr, today) {
+  const dayType = isMartin ? getPracticeType(date) : null;
+  const shifts = calendarData.shifts.filter(s => s.date === dateStr);
+  const mark = calendarData.marks[dateStr];
+  const isOff = calendarData.off[dateStr];
+  
+  let classes = ['c'];
+  let subtitle = '';
+  
+  if (isMartin && dayType) {
+    if (dayType === 'день') {
+      classes.push('day');
+      subtitle = '☀ 06–18';
+    } else if (dayType === 'ночь') {
+      classes.push('night');
+      subtitle = '☾ 18–06';
+    } else if (dayType === 'отсыпной') {
+      classes.push('rest');
+      subtitle = 'отсып';
+    } else if (dayType === 'выходной') {
+      classes.push('weekend');
+    }
+  }
+  
+  if (isOff) {
+    classes.push('myoff');
+    if (!dayType || (dayType !== 'день' && dayType !== 'ночь')) {
+      subtitle = 'вых.';
+    }
+  }
+  
+  if (date.getTime() === today.getTime()) {
+    classes.push('today');
+  }
+  
+  let indicators = '';
+  if (mark === 1) {
+    indicators += '<span class="mark">✓</span>';
+  } else if (mark === 2) {
+    indicators += '<span class="mark no">✕</span>';
+  }
+  
+  if (shifts.length > 0) {
+    const allDone = shifts.every(s => s.done);
+    indicators += `<span class="shift-indicator ${allDone ? 'done' : ''}"></span>`;
+  }
+  
+  return `
+    <div class="${classes.join(' ')}" onclick="openDay('${dateStr}')">
+      <b>${date.getDate()}</b>
+      ${subtitle ? `<small>${subtitle}</small>` : ''}
+      ${indicators}
+    </div>
+  `;
+}
+
+function renderStats() {
+  let html = '<div class="card"><h2>Статистика по месяцам</h2>';
+  
+  let totalShifts = 0;
+  let totalEarned = 0;
+  
+  months.forEach(([year, month]) => {
+    const stats = getMonthStats(year, month);
+    totalShifts += stats.shiftsCount;
+    totalEarned += stats.totalEarned;
+    
+    const monthNames = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+    html += `
+      <div class="row">
+        <span>${monthNames[month]}</span>
+        <span>${stats.shiftsCount} см. · ${formatMoney(stats.totalEarned)}</span>
+      </div>
+    `;
+  });
+  
+  html += `
+    <div class="row tot">
+      <span>Итого</span>
+      <span>${totalShifts} см. · ${formatMoney(totalEarned)}</span>
+    </div>
+  `;
+  
+  html += '</div>';
+  return html;
+}
+
+// Вспомогательные функции
+function getPracticeType(date) {
+  if (!practiceConfig) return null;
+  
+  const start = new Date(practiceConfig.startDate);
+  const end = new Date(practiceConfig.endDate);
+  
+  if (date < start || date > end) return null;
+  
+  const daysDiff = Math.round((date - start) / 86400000);
+  const cycleIndex = ((daysDiff % 4) + 4) % 4;
+  return practiceConfig.cycle[cycleIndex];
+}
+
+function getMonthStats(year, month) {
+  const shifts = calendarData.shifts.filter(s => {
+    const date = new Date(s.date);
+    return date.getFullYear() === year && date.getMonth() === month;
+  });
+  
+  return {
+    shiftsCount: shifts.length,
+    totalEarned: shifts.reduce((sum, s) => sum + (parseFloat(s.pay) || 0), 0)
+  };
+}
+
+function formatDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatMoney(amount) {
+  return Math.round(amount).toLocaleString('ru-RU') + ' ₽';
+}
+
+function prevMonth() {
+  if (currentMonthIndex > 0) {
+    currentMonthIndex--;
+    render();
+  }
+}
+
+function nextMonth() {
+  if (currentMonthIndex < months.length - 1) {
+    currentMonthIndex++;
+    render();
+  }
+}
+
+function goBack() {
+  window.location.href = 'index.html';
+}
+
+function attachEventListeners() {
+  // События добавлены через onclick в HTML
+}
+
+// Открытие шторки дня
+function openDay(dateStr) {
+  console.log('Opening day:', dateStr);
+  // TODO: Реализовать шторку для редактирования дня
+}
+
+// Запуск приложения
+init();
+</script>
+</body>
+</html>

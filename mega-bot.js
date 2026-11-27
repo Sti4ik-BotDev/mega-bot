@@ -43,6 +43,11 @@ const SCHEDULE_FILE = path.join(__dirname, 'current_schedule.xlsx');
 const SCHEDULE_DATA_FILE = path.join(__dirname, 'schedule_data.json');
 const LEADS_FILE = path.join(__dirname, '..', 'LEAD-PARSER', 'leads.json');
 const LEADS_SENT_FILE = path.join(__dirname, 'leads-sent.json');
+const SHIFTS_MARTIN_FILE = path.join(__dirname, 'shifts_martin.json');
+const SHIFTS_LENA_FILE = path.join(__dirname, 'shifts_lena.json');
+const UTILITIES_FILE = path.join(__dirname, 'utilities.json');
+const REMINDERS_FILE = path.join(__dirname, 'reminders.json');
+const METERS_FILE = path.join(__dirname, 'meters.json');
 
 // Инициализация бота
 const bot = new TelegramBot(config.TOKEN, {
@@ -92,6 +97,61 @@ function loadSent() {
 
 function saveSent(data) {
   fs.writeFileSync(LEADS_SENT_FILE, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function loadShiftsMartin() {
+  try {
+    if (!fs.existsSync(SHIFTS_MARTIN_FILE)) return { marks: {}, shifts: [], lastAddr: '', off: {} };
+    return JSON.parse(fs.readFileSync(SHIFTS_MARTIN_FILE, 'utf8'));
+  } catch(e) { return { marks: {}, shifts: [], lastAddr: '', off: {} }; }
+}
+
+function saveShiftsMartin(data) {
+  fs.writeFileSync(SHIFTS_MARTIN_FILE, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function loadShiftsLena() {
+  try {
+    if (!fs.existsSync(SHIFTS_LENA_FILE)) return { shifts: [], lastAddr: '', off: {} };
+    return JSON.parse(fs.readFileSync(SHIFTS_LENA_FILE, 'utf8'));
+  } catch(e) { return { shifts: [], lastAddr: '', off: {} }; }
+}
+
+function saveShiftsLena(data) {
+  fs.writeFileSync(SHIFTS_LENA_FILE, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function loadMeters() {
+  try {
+    if (!fs.existsSync(METERS_FILE)) return { readings: [] };
+    return JSON.parse(fs.readFileSync(METERS_FILE, 'utf8'));
+  } catch(e) { return { readings: [] }; }
+}
+
+function saveMeters(data) {
+  fs.writeFileSync(METERS_FILE, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function loadUtilities() {
+  try {
+    if (!fs.existsSync(UTILITIES_FILE)) return { bills: [] };
+    return JSON.parse(fs.readFileSync(UTILITIES_FILE, 'utf8'));
+  } catch(e) { return { bills: [] }; }
+}
+
+function saveUtilities(data) {
+  fs.writeFileSync(UTILITIES_FILE, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function loadReminders() {
+  try {
+    if (!fs.existsSync(REMINDERS_FILE)) return { reminders: [], notes: [] };
+    return JSON.parse(fs.readFileSync(REMINDERS_FILE, 'utf8'));
+  } catch(e) { return { reminders: [], notes: [] }; }
+}
+
+function saveReminders(data) {
+  fs.writeFileSync(REMINDERS_FILE, JSON.stringify(data, null, 2), 'utf8');
 }
 
 // Иконки
@@ -930,6 +990,80 @@ cron.schedule('* * * * *', async () => {
   }
 });
 
+// ========== НАПОМИНАНИЕ О КОММУНАЛКЕ ==========
+// Каждое 15 число в 10:00
+cron.schedule('0 10 15 * *', async () => {
+  try {
+    const metersData = loadMeters();
+    const lastReading = metersData.readings[metersData.readings.length - 1];
+    
+    let message = '🔔 *Сегодня 15 число!*\n\n';
+    message += '1️⃣ Оплатить коммуналку\n';
+    message += '2️⃣ Передать показания счётчиков:\n';
+    message += '   • ХВС (холодная вода)\n';
+    message += '   • ГВС (горячая вода)\n\n';
+    
+    if (lastReading) {
+      message += '📊 Последние показания:\n';
+      message += `ХВС: ${lastReading.coldWater} м³\n`;
+      message += `ГВС: ${lastReading.hotWater} м³`;
+    }
+    
+    await bot.sendMessage(MARTIN_ID, message, { parse_mode: 'Markdown' });
+    await bot.sendMessage(LENA_ID, '🔔 15 число — день коммуналки! 💰', { parse_mode: 'Markdown' });
+    
+    console.log('✅ Напоминания о коммуналке отправлены');
+  } catch (err) {
+    console.error('❌ Ошибка отправки напоминаний о коммуналке:', err.message);
+  }
+});
+
+// ========== НАПОМИНАНИЯ О СМЕНАХ ==========
+// Каждый день в 20:00 проверяем смены на завтра
+cron.schedule('0 20 * * *', async () => {
+  try {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.getFullYear() + '-' + 
+                        String(tomorrow.getMonth() + 1).padStart(2, '0') + '-' + 
+                        String(tomorrow.getDate()).padStart(2, '0');
+    
+    // Проверяем смены Мартина
+    const martinData = loadShiftsMartin();
+    const martinShifts = martinData.shifts.filter(s => s.date === tomorrowStr);
+    
+    if (martinShifts.length > 0) {
+      for (const shift of martinShifts) {
+        let message = '📦 *Завтра смена на Озоне!*\n\n';
+        message += `⏰ Время: ${shift.from}–${shift.to}\n`;
+        if (shift.addr) message += `📍 Адрес: ${shift.addr}\n`;
+        message += '\n_Не забудь взять пропуск!_';
+        
+        await bot.sendMessage(MARTIN_ID, message, { parse_mode: 'Markdown' });
+      }
+      console.log(`✅ Напоминание о смене отправлено Мартину (${martinShifts.length} смен)`);
+    }
+    
+    // Проверяем смены Лены
+    const lenaData = loadShiftsLena();
+    const lenaShifts = lenaData.shifts.filter(s => s.date === tomorrowStr);
+    
+    if (lenaShifts.length > 0) {
+      for (const shift of lenaShifts) {
+        let message = '🛍️ *Завтра смена на Wildberries!*\n\n';
+        message += `⏰ Время: ${shift.from}–${shift.to}\n`;
+        if (shift.addr) message += `📍 Адрес: ${shift.addr}\n`;
+        message += '\n_Удачной смены! 💪_';
+        
+        await bot.sendMessage(LENA_ID, message, { parse_mode: 'Markdown' });
+      }
+      console.log(`✅ Напоминание о смене отправлено Лене (${lenaShifts.length} смен)`);
+    }
+  } catch (err) {
+    console.error('❌ Ошибка отправки напоминаний о сменах:', err.message);
+  }
+});
+
 bot.on('polling_error', e => {
   console.error('polling_error:', e.message);
   // Не падаем при ошибках polling
@@ -1183,6 +1317,96 @@ app.put('/api/reminders/:id', (req, res) => {
     res.json(reminder);
   } else {
     res.status(404).json({ error: 'Reminder not found' });
+  }
+});
+
+// ========== API: КАЛЕНДАРЬ СМЕН МАРТИНА ==========
+// Получить данные календаря Мартина
+app.get('/api/shifts/martin', (req, res) => {
+  const data = loadShiftsMartin();
+  res.json(data);
+});
+
+// Сохранить данные календаря Мартина
+app.post('/api/shifts/martin', (req, res) => {
+  const data = req.body;
+  saveShiftsMartin(data);
+  res.json({ success: true });
+});
+
+// ========== API: КАЛЕНДАРЬ СМЕН ЛЕНЫ ==========
+// Получить данные календаря Лены
+app.get('/api/shifts/lena', (req, res) => {
+  const data = loadShiftsLena();
+  res.json(data);
+});
+
+// Сохранить данные календаря Лены
+app.post('/api/shifts/lena', (req, res) => {
+  const data = req.body;
+  saveShiftsLena(data);
+  res.json({ success: true });
+});
+
+// ========== API: ПОКАЗАНИЯ СЧЁТЧИКОВ ==========
+// Получить показания счётчиков
+app.get('/api/meters', (req, res) => {
+  const data = loadMeters();
+  res.json(data);
+});
+
+// Добавить показания счётчиков
+app.post('/api/meters', (req, res) => {
+  const data = loadMeters();
+  const newReading = {
+    id: Date.now(),
+    date: req.body.date || new Date().toISOString(),
+    coldWater: parseFloat(req.body.coldWater) || 0,
+    hotWater: parseFloat(req.body.hotWater) || 0,
+    submittedBy: req.body.submittedBy || 'Неизвестно'
+  };
+  data.readings.push(newReading);
+  saveMeters(data);
+  res.json(newReading);
+});
+
+// ========== API: СЧЕТА ЗА КОММУНАЛКУ ==========
+// Получить счета
+app.get('/api/utilities/bills', (req, res) => {
+  const data = loadUtilities();
+  res.json(data);
+});
+
+// Добавить счёт (с фото)
+app.post('/api/utilities/bills', (req, res) => {
+  const data = loadUtilities();
+  const newBill = {
+    id: Date.now(),
+    date: req.body.date || new Date().toISOString(),
+    amount: parseFloat(req.body.amount) || 0,
+    period: req.body.period || '',
+    photoUrl: req.body.photoUrl || '',
+    paid: false,
+    uploadedBy: req.body.uploadedBy || 'Неизвестно'
+  };
+  data.bills.push(newBill);
+  saveUtilities(data);
+  res.json(newBill);
+});
+
+// Отметить счёт как оплаченный
+app.put('/api/utilities/bills/:id', (req, res) => {
+  const data = loadUtilities();
+  const bill = data.bills.find(b => b.id === parseInt(req.params.id));
+  if (bill) {
+    bill.paid = req.body.paid;
+    if (req.body.paid && !bill.paidAt) {
+      bill.paidAt = new Date().toISOString();
+    }
+    saveUtilities(data);
+    res.json(bill);
+  } else {
+    res.status(404).json({ error: 'Bill not found' });
   }
 });
 

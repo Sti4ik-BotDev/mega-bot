@@ -6,7 +6,7 @@
       "time": "2026-11-25T10:00:00Z",
       "for": "Мартин",
       "from": "Лена",
-      "completed": false
+      "completed": true
     },
     {
       "id": 2,
@@ -14,7 +14,7 @@
       "time": "2026-11-22T14:00:00Z",
       "for": "Лена",
       "from": "Мартин",
-      "completed": false
+      "completed": true
     }
   ],
   "notes": [
