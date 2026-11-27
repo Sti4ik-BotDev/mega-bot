@@ -135,10 +135,13 @@ const isShift=k=>k==="день"||k==="ночь";
 // Получить пары для конкретной даты (для Лены)
 const getClassesForDate=(date)=>{
   if(isMartin || !scheduleData.length) return [];
-  const dateStr = date.getDate().toString();
-  const dayOfWeek = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][date.getDay()===0?6:date.getDay()-1];
-  const day = scheduleData.find(d => d.day === dayOfWeek || d.day.substring(0,2) === dayOfWeek.substring(0,2));
-  return day ? day.classes : [];
+  // День недели: 0=Воскр, 1=Пн, 2=Вт, 3=Ср, 4=Чт, 5=Пт, 6=Сб
+  const dayOfWeek = date.getDay();
+  // Преобразуем в день недели для API: ПН=0, ВТ=1, СР=2, ЧТ=3, ПТ=4, СБ=5
+  const dayIndex = dayOfWeek === 0 ? -1 : dayOfWeek - 1; // Воскресенье = -1 (нет пар)
+  if(dayIndex < 0 || dayIndex >= scheduleData.length) return [];
+  const dayData = scheduleData[dayIndex];
+  return dayData && dayData.classes ? dayData.classes : [];
 };
 const today=new Date();today.setHours(0,0,0,0);
 const pl=(n,f)=>{const a=n%100,b=n%10;return a>10&&a<15?f[2]:b==1?f[0]:b>1&&b<5?f[1]:f[2];};
