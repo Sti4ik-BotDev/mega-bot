@@ -168,10 +168,11 @@ h3{font-size:18px;margin:0;font-weight:800;letter-spacing:-.025em}
 .class-card.open .class-details{max-height:160px}
 .class-details p{margin:10px 0 0;color:#d8d0e7;font-size:13px}
 .fab{
-  position:fixed;right:max(22px,calc((100vw - 620px)/2 + 22px));bottom:calc(90px + var(--safe-bottom));
+  position:fixed;right:max(22px,calc((100vw - 620px)/2 + 22px));bottom:calc(80px + var(--safe-bottom));
   width:58px;height:58px;border-radius:21px;background:linear-gradient(135deg,var(--purple),var(--blue));
   color:#fff;font-size:29px;font-weight:700;box-shadow:0 12px 32px rgba(124,58,237,.34),0 0 25px rgba(56,189,248,.15);
-  transition:transform .25s var(--ease),filter .25s,box-shadow .25s
+  transition:transform .25s var(--ease),filter .25s,box-shadow .25s;
+  z-index:100;
 }
 .fab:hover{filter:brightness(1.08);box-shadow:0 15px 38px rgba(124,58,237,.4)}
 .fab:active{transform:scale(.9) rotate(8deg)}

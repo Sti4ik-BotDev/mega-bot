@@ -10,10 +10,24 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="app.js"></script>
 <script>
-// Ждём загрузки app.js перед запуском
-window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(studyPage, 100); // Даём время на загрузку функций
-});
+// Вызываем studyPage когда app.js загружен
+(function() {
+  if (typeof studyPage === 'function') {
+    studyPage();
+  } else {
+    // Если функция ещё не определена, ждём
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        if (typeof studyPage === 'function') {
+          studyPage();
+        } else {
+          console.error('studyPage не найдена!');
+          document.body.innerHTML = '<div style="padding:40px;text-align:center"><h2>Ошибка</h2><p>Не удалось загрузить страницу</p><a href="index.html">На главную</a></div>';
+        }
+      }, 200);
+    });
+  }
+})();
 </script>
 </body>
 </html>

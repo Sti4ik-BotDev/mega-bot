@@ -147,6 +147,7 @@ async function homePage() {
       <p class="eyebrow">Ваш уютный цифровой дом</p>
       <h1>Всё своё —<br>в одном месте ✨</h1>
       <p class="hero-sub">Покупки, коммуналка, напоминания${isMartin ? '' : ' и расписание'}.</p>
+      <p style="font-size:11px;color:var(--muted);margin-top:8px;opacity:0.6">v1.2.0 · 28.11.2026</p>
     </section>
     ${todayWidget}
     <div class="grid">
