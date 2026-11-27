@@ -89,7 +89,7 @@ function render(items) {
         <input type="checkbox" ${i.bought?'checked':''} onchange="toggle(${i.id})">
         <span class="task-title">${i.name}</span>
       </label>
-      <div class="task-meta">Добавил: ${i.by}</div>
+      <div class="task-meta">Добавил: ${i.by || 'Общий'}</div>
       <button class="del" onclick="del(${i.id})">×</button>
     </article>
   `).join('');
