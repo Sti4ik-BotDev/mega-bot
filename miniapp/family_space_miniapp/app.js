@@ -36,18 +36,30 @@ function toast(message) {
   setTimeout(() => t.classList.remove('show'), 1800);
 }
 
-function nav(active) {
-  return `<nav class="bottom-nav">
-    <a class="nav-item ${active === 'home' ? 'active' : ''}" href="index.html">${icon('house', 21)}<span>Домой</span></a>
-    <a class="nav-item ${active === 'shopping' ? 'active' : ''}" href="shopping.html">${icon('shopping-cart', 21)}<span>Покупки</span></a>
-    <a class="nav-item ${active === 'utilities' ? 'active' : ''}" href="utilities.html">${icon('credit-card', 21)}<span>Коммуналка</span></a>
-    <a class="nav-item ${active === 'reminders' ? 'active' : ''}" href="reminders.html">${icon('bell', 21)}<span>Уведомления</span></a>
-    <a class="nav-item ${active === 'schedule' ? 'active' : ''}" href="schedule.html">${icon('calendar', 21)}<span>Расписание</span></a>
-  </nav>`;
+function nav(active, isMartin = true) {
+  if (isMartin) {
+    // Навигация для Мартина
+    return `<nav class="bottom-nav">
+      <a class="nav-item ${active === 'home' ? 'active' : ''}" href="index.html">${icon('house', 21)}<span>Домой</span></a>
+      <a class="nav-item ${active === 'shopping' ? 'active' : ''}" href="shopping.html">${icon('shopping-cart', 21)}<span>Покупки</span></a>
+      <a class="nav-item ${active === 'utilities' ? 'active' : ''}" href="utilities.html">${icon('credit-card', 21)}<span>Коммуналка</span></a>
+      <a class="nav-item ${active === 'reminders' ? 'active' : ''}" href="reminders.html">${icon('bell', 21)}<span>Уведомления</span></a>
+      <a class="nav-item ${active === 'work' ? 'active' : ''}" href="work-calendar.html">${icon('briefcase-business', 21)}<span>График</span></a>
+    </nav>`;
+  } else {
+    // Навигация для Лены
+    return `<nav class="bottom-nav">
+      <a class="nav-item ${active === 'home' ? 'active' : ''}" href="index.html">${icon('house', 21)}<span>Домой</span></a>
+      <a class="nav-item ${active === 'shopping' ? 'active' : ''}" href="shopping.html">${icon('shopping-cart', 21)}<span>Покупки</span></a>
+      <a class="nav-item ${active === 'calendar' ? 'active' : ''}" href="work-calendar.html">${icon('calendar', 21)}<span>Календарь</span></a>
+      <a class="nav-item ${active === 'study' ? 'active' : ''}" href="study.html">${icon('book-open', 21)}<span>Учёба</span></a>
+      <a class="nav-item ${active === 'reminders' ? 'active' : ''}" href="reminders.html">${icon('bell', 21)}<span>Уведомления</span></a>
+    </nav>`;
+  }
 }
 
-function commonShell(content, active) {
-  document.body.innerHTML = `<div class="app">${content}</div>${nav(active)}<div class="toast" role="status"></div>`;
+function commonShell(content, active, isMartin = true) {
+  document.body.innerHTML = `<div class="app">${content}</div>${nav(active, isMartin)}<div class="toast" role="status"></div>`;
 }
 
 // ========== ГЛАВНАЯ СТРАНИЦА ==========
@@ -92,22 +104,22 @@ async function homePage() {
           <span class="tile-sub">Напоминания и записки</span>
         </span>
       </a>
-      ${!isMartin ? `<a class="tile ai" href="schedule.html">
-        <span class="tile-icon">${icon('calendar')}</span>
+      ${!isMartin ? `<a class="tile ai" href="study.html">
+        <span class="tile-icon">${icon('book-open')}</span>
         <span>
-          <span class="tile-title">Расписание</span>
-          <span class="tile-sub">Учебная неделя</span>
+          <span class="tile-title">Учёба</span>
+          <span class="tile-sub">Задания и дедлайны</span>
         </span>
       </a>` : ''}
       <a class="tile home" href="work-calendar.html">
         <span class="tile-icon">${icon('briefcase-business')}</span>
         <span>
-          <span class="tile-title">График работы</span>
-          <span class="tile-sub">${isMartin ? 'Практика и Озон' : 'Смены Wildberries'}</span>
+          <span class="tile-title">${isMartin ? 'График работы' : 'Календарь'}</span>
+          <span class="tile-sub">${isMartin ? 'Практика и Озон' : 'Смены и пары'}</span>
         </span>
       </a>
     </div>
-  `, 'home');
+  `, 'home', isMartin);
 }
 
 // ========== СТРАНИЦА ПОКУПОК ==========

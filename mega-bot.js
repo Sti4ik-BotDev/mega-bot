@@ -562,6 +562,69 @@ bot.onText(/\/start|\/menu/, msg => {
   });
 });
 
+// ========== ОБРАБОТЧИК ЗАГРУЗКИ РАСПИСАНИЯ ==========
+bot.on('document', async (msg) => {
+  const userId = msg.from.id;
+  const chatId = msg.chat.id;
+  const doc = msg.document;
+  
+  // Проверяем только для Лены
+  if (userId !== LENA_ID) {
+    return;
+  }
+  
+  // Проверяем расширение файла
+  const fileName = doc.file_name || '';
+  if (!fileName.match(/\.(xlsx|xls)$/i)) {
+    bot.sendMessage(chatId, '❌ Пришли Excel файл с расписанием (.xlsx или .xls)');
+    return;
+  }
+  
+  try {
+    bot.sendMessage(chatId, '⏳ Загружаю расписание...');
+    
+    // Скачиваем файл
+    const fileLink = await bot.getFileLink(doc.file_id);
+    const tempPath = path.join(__dirname, 'temp_schedule_' + Date.now() + '.xlsx');
+    
+    // Загружаем через https
+    const file = fs.createWriteStream(tempPath);
+    https.get(fileLink, (response) => {
+      response.pipe(file);
+      file.on('finish', () => {
+        file.close();
+        
+        // Парсим расписание
+        const scheduleData = scheduleParser.parseSchedule(tempPath, config.STUDENT_GROUP);
+        
+        // Удаляем временный файл
+        fs.unlinkSync(tempPath);
+        
+        // Проверяем на ошибки
+        if (scheduleData.error) {
+          bot.sendMessage(chatId, `❌ Ошибка: ${scheduleData.error}\n\nПроверь что файл содержит группу ${config.STUDENT_GROUP}`);
+          return;
+        }
+        
+        // Сохраняем расписание
+        saveScheduleData(scheduleData);
+        
+        const classesCount = scheduleData.classes ? scheduleData.classes.length : 0;
+        bot.sendMessage(chatId, `✅ Расписание загружено!\n\n📚 Найдено пар: ${classesCount}\n📅 Группа: ${config.STUDENT_GROUP}`);
+        
+        console.log(`✅ Расписание загружено Леной: ${classesCount} пар`);
+      });
+    }).on('error', (err) => {
+      bot.sendMessage(chatId, '❌ Ошибка загрузки файла');
+      console.error('Ошибка загрузки файла:', err);
+    });
+    
+  } catch (err) {
+    bot.sendMessage(chatId, '❌ Ошибка обработки файла');
+    console.error('Ошибка обработки документа:', err);
+  }
+});
+
 // ========== CALLBACK ==========
 bot.on('callback_query', async q => {
   bot.answerCallbackQuery(q.id).catch(()=>{});

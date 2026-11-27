@@ -245,9 +245,7 @@ function render(){
     h+=`<div class="card prog"><div class="ring"><svg width="60" height="60"><defs><linearGradient id="g"><stop offset="0" stop-color="#5B6DF6"/><stop offset="1" stop-color="#7F5AF0"/></linearGradient></defs><circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle cx="30" cy="30" r="24" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pct*150.8).toFixed(1)} 150.8"/></svg><i>${Math.round(pct*100)}%</i></div>
     <div><div class="big">${hrs} из ${GOAL} ч</div><div class="mut ${bad?"warn":""}">${left===0?"Норма набрана":bad?`Даже со всеми явками не хватает ${GOAL-maxH} ч`:`Можно пропустить ещё ${sk} ${pl(sk,["явку","явки","явок"])}`}</div></div></div>`;
   } else {
-    h+=`<div class="hero"><h1>График работы — ${userName}</h1><div class="mut">Wildberries ПВЗ</div>
-    <button class="b2" onclick="uploadSchedule()" style="margin-top:12px;width:100%">📚 Загрузить расписание пар</button>
-    </div>`;
+    h+=`<div class="hero"><h1>График работы — ${userName}</h1><div class="mut">Wildberries ПВЗ</div></div>`;
   }
   
   const [y,m]=MONTHS[mi],S=ms(y,m);
