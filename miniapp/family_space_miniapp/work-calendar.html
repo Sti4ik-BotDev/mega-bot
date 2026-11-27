@@ -137,8 +137,10 @@ const getClassesForDate=(date)=>{
   if(isMartin || !scheduleData.length) return [];
   // День недели: 0=Воскр, 1=Пн, 2=Вт, 3=Ср, 4=Чт, 5=Пт, 6=Сб
   const dayOfWeek = date.getDay();
+  // Воскресенье = нет пар, но день доступен для смен
+  if(dayOfWeek === 0) return [];
   // Преобразуем в день недели для API: ПН=0, ВТ=1, СР=2, ЧТ=3, ПТ=4, СБ=5
-  const dayIndex = dayOfWeek === 0 ? -1 : dayOfWeek - 1; // Воскресенье = -1 (нет пар)
+  const dayIndex = dayOfWeek - 1;
   if(dayIndex < 0 || dayIndex >= scheduleData.length) return [];
   const dayData = scheduleData[dayIndex];
   return dayData && dayData.classes ? dayData.classes : [];
@@ -287,7 +289,7 @@ function render(){
       // Для Лены все дни нормальные (без практики)
       cls+="";
       // Если есть пары, показываем их количество в sub
-      if(classes.length>0) sub=`📚 ${classes.length} ${classes.length===1?'пара':classes.length<5?'пары':'пар'}`;
+      if(classes.length>0) sub=`${classes.length} ${classes.length===1?'пара':classes.length<5?'пары':'пар'}`;
     }
     else cls+=" x";
     
