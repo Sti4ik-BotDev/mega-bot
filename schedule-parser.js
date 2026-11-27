@@ -17,8 +17,8 @@ function parseSchedule(filePath, targetGroup) {
       return { error: 'Некорректный формат файла расписания' };
     }
     
-    // Найти колонку группы
-    const groupRow = data[9];
+    // Найти колонку группы (строка 6 в Excel = индекс 5)
+    const groupRow = data[5];
     if (!groupRow) {
       return { error: 'Не удалось найти строку с группами' };
     }
@@ -36,12 +36,12 @@ function parseSchedule(filePath, targetGroup) {
       return { error: `Группа ${targetGroup} не найдена` };
     }
     
-    // Парсим расписание
+    // Парсим расписание (начинаем со строки 8 = индекс 7)
     const schedule = [];
     let currentDay = null;
     let currentDate = null;
     
-    for (let i = 11; i < data.length; i++) {
+    for (let i = 7; i < data.length; i++) {
       const row = data[i];
       const dayCell = row[0];
       
