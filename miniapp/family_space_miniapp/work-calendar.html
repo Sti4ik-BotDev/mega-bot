@@ -119,6 +119,7 @@ const SM=["янв","фев","мар","апр","мая","июн","июл","авг
 const TYPES={full:{name:"Полная",from:"10:00",to:"20:00"},am:{name:"До 15:00",from:"09:00",to:"15:00"},pm:{name:"С 15:00",from:"15:00",to:"21:00"}};
 
 let st={marks:{},shifts:[],lastAddr:"",off:{}};
+let scheduleData=[]; // Расписание пар для Лены
 let mi=0;
 let flags={past:false,reset:false};
 let cur=null;
@@ -131,6 +132,14 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const parse=id=>{const [y,m,d]=id.split("-").map(Number);return new Date(y,m-1,d);};
 const kind=d=>{if(!isMartin)return null;const n=Math.round((d-START)/DAY);return(n<0||d>END)?null:CYCLE[((n%4)+4)%4];};
 const isShift=k=>k==="день"||k==="ночь";
+// Получить пары для конкретной даты (для Лены)
+const getClassesForDate=(date)=>{
+  if(isMartin || !scheduleData.length) return [];
+  const dateStr = date.getDate().toString();
+  const dayOfWeek = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][date.getDay()===0?6:date.getDay()-1];
+  const day = scheduleData.find(d => d.day === dayOfWeek || d.day.substring(0,2) === dayOfWeek.substring(0,2));
+  return day ? day.classes : [];
+};
 const today=new Date();today.setHours(0,0,0,0);
 const pl=(n,f)=>{const a=n%100,b=n%10;return a>10&&a<15?f[2]:b==1?f[0]:b>1&&b<5?f[1]:f[2];};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -199,6 +208,14 @@ async function init() {
     if (!st.off) st.off = {};
     if (!st.lastAddr) st.lastAddr = "";
     
+    // Загружаем расписание для Лены
+    if (!isMartin) {
+      const scheduleRes = await fetch(`${API_BASE}/api/schedule`);
+      const scheduleJson = await scheduleRes.json();
+      scheduleData = scheduleJson.schedule || [];
+      console.log('📚 Загружено расписание:', scheduleData.length, 'дней');
+    }
+    
     mi = Math.max(0, MONTHS.findIndex(([y,m])=>y==today.getFullYear()&&m==today.getMonth()));
     if (mi === -1) mi = 0; // Если текущий месяц не найден, показываем первый
     
@@ -257,6 +274,7 @@ function render(){
   
   for(let d=1,L=new Date(y,m+1,0).getDate();d<=L;d++){
     const dt=new Date(y,m,d),k=kind(dt),id=iso(dt),sh=by[id]||[],v=st.marks[id];
+    const classes=getClassesForDate(dt); // Пары для Лены
     let cls="c",sub="";
     if(k==="день"){cls+=" d";sub="☀ 06–18";}
     else if(k==="ночь"){cls+=" n";sub="☾ 18–06";}
@@ -265,6 +283,8 @@ function render(){
     else if(!isMartin){
       // Для Лены все дни нормальные (без практики)
       cls+="";
+      // Если есть пары, показываем их количество в sub
+      if(classes.length>0) sub=`📚 ${classes.length} ${classes.length===1?'пара':classes.length<5?'пары':'пар'}`;
     }
     else cls+=" x";
     
@@ -337,9 +357,22 @@ function form(){
 
 function sheet(){
   const id=cur.id,dt=parse(id),k=kind(dt),list=st.shifts.filter(x=>x.date===id),n=list.length;
+  const classes=getClassesForDate(dt); // Пары для Лены
   const base=st.off[id]?"Мой выходной":k==="день"?"День практики · 06:00–18:00":k==="ночь"?"Ночь практики · 18:00–06:00":k==="отсыпной"?"Отсыпной по графику":k==="выходной"?"Выходной по графику":"Свободный день";
   
   let h=`<div class="hdl"></div><h3>${cap(dt.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"}))}</h3><div class="mut">${base}${n?` · ${n} ${pl(n,["смена","смены","смен"])} ${isMartin?'Озона':''}`:""}</div>`;
+  
+  // Пары для Лены
+  if(!isMartin && classes.length>0){
+    h+=`<div style="margin-top:16px"><h3 style="font-size:16px;margin-bottom:8px">📚 Пары</h3>`;
+    classes.forEach(c=>{
+      h+=`<div style="padding:12px;margin-top:8px;background:rgba(168,85,247,.12);border-radius:14px;border:1px solid rgba(168,85,247,.2)">
+        <div style="font-weight:700;margin-bottom:4px">${esc(c.time)} · ${esc(c.title)}</div>
+        <div class="mut" style="font-size:12px">${c.teacher?esc(c.teacher)+' · ':''}${c.room?'каб. '+esc(c.room):''}</div>
+      </div>`;
+    });
+    h+=`</div>`;
+  }
   
   // Кнопки практики (только для Мартина на дни практики)
   if(isMartin&&isShift(k)){
@@ -348,6 +381,9 @@ function sheet(){
   }
   
   // Смены
+  if(n>0 || (!isMartin && classes.length>0)){
+    if(n>0) h+=`<div style="margin-top:16px"><h3 style="font-size:16px;margin-bottom:8px">💜 Смены Wildberries</h3></div>`;
+  }
   list.forEach(x=>{
     if(cur.edit===x.id){h+=`<div class="oz2${!isMartin?' purple':''}">${form()}</div>`;return;}
     const t=TYPES[x.type]||TYPES.full,pi=payInfo(x.date),has=x.pay>0;
