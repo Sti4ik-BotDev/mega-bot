@@ -33,8 +33,11 @@ function parseSchedule(filePath, targetGroup) {
     }
     
     if (groupColIndex === -1) {
+      console.log(`❌ Группа ${targetGroup} не найдена в строке:`, groupRow);
       return { error: `Группа ${targetGroup} не найдена` };
     }
+    
+    console.log(`✅ Группа ${targetGroup} найдена в колонке ${groupColIndex}`);
     
     // Парсим расписание (начинаем со строки 8 = индекс 7)
     const schedule = [];
@@ -81,6 +84,10 @@ function parseSchedule(filePath, targetGroup) {
       const subject = row[groupColIndex];
       const teacher = (i + 1 < data.length) ? data[i + 1][groupColIndex] : '';
       const room = row[groupColIndex + 3]; // Кабинет на +3 колонки от группы
+      
+      if (i < 15) { // Логируем первые 15 строк для дебага
+        console.log(`Row ${i}: time=${time}, subject="${subject}", room="${room}"`);
+      }
       
       if (subject && subject !== '' && subject !== 'Преподаватель') {
         schedule.push({
