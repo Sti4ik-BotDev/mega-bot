@@ -78,13 +78,13 @@ async function homePage() {
           <span class="tile-sub">Список покупок</span>
         </span>
       </a>
-      <a class="tile business" href="utilities.html">
+      ${isMartin ? `<a class="tile business" href="utilities.html">
         <span class="tile-icon">${icon('credit-card')}</span>
         <span>
           <span class="tile-title">Коммуналка</span>
           <span class="tile-sub">Платежи и счета</span>
         </span>
-      </a>
+      </a>` : ''}
       <a class="tile study" href="reminders.html">
         <span class="tile-icon">${icon('bell')}</span>
         <span>

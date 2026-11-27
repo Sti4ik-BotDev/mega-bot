@@ -1427,9 +1427,11 @@ app.put('/api/utilities/bills/:id', (req, res) => {
 });
 
 // ========== API: ЗАГРУЗКА РАСПИСАНИЯ ==========
-app.post('/api/schedule/upload', async (req, res) => {
+app.post('/api/schedule/upload', (req, res) => {
   try {
     const { fileName, fileData, userId } = req.body;
+    
+    console.log(`📚 Загрузка расписания от пользователя ${userId}, файл: ${fileName}`);
     
     // Декодируем base64 в буфер
     const buffer = Buffer.from(fileData, 'base64');
@@ -1438,8 +1440,17 @@ app.post('/api/schedule/upload', async (req, res) => {
     const tempPath = path.join(__dirname, 'temp_schedule.xlsx');
     fs.writeFileSync(tempPath, buffer);
     
-    // Парсим через существующий parser
-    const scheduleData = await scheduleParser.parseSchedule(tempPath, config.STUDENT_GROUP);
+    console.log(`💾 Файл сохранён: ${tempPath}, размер: ${buffer.length} байт`);
+    
+    // Парсим через существующий parser (НЕ async!)
+    const scheduleData = scheduleParser.parseSchedule(tempPath, config.STUDENT_GROUP);
+    
+    // Проверяем на ошибку
+    if (scheduleData.error) {
+      console.error(`❌ Ошибка парсинга: ${scheduleData.error}`);
+      fs.unlinkSync(tempPath);
+      return res.status(400).json({ error: scheduleData.error });
+    }
     
     // Сохраняем результат
     saveScheduleData(scheduleData);
@@ -1447,12 +1458,12 @@ app.post('/api/schedule/upload', async (req, res) => {
     // Удаляем временный файл
     fs.unlinkSync(tempPath);
     
-    console.log(`✅ Расписание загружено пользователем ${userId}: ${scheduleData.classes.length} пар`);
+    console.log(`✅ Расписание загружено: ${scheduleData.classes ? scheduleData.classes.length : 0} пар`);
     
     res.json({ 
       success: true, 
       message: 'Расписание загружено',
-      classesCount: scheduleData.classes.length 
+      classesCount: scheduleData.classes ? scheduleData.classes.length : 0
     });
   } catch (err) {
     console.error('❌ Ошибка загрузки расписания:', err);
