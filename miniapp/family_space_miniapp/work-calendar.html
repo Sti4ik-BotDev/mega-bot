@@ -245,7 +245,9 @@ function render(){
     h+=`<div class="card prog"><div class="ring"><svg width="60" height="60"><defs><linearGradient id="g"><stop offset="0" stop-color="#5B6DF6"/><stop offset="1" stop-color="#7F5AF0"/></linearGradient></defs><circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle cx="30" cy="30" r="24" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pct*150.8).toFixed(1)} 150.8"/></svg><i>${Math.round(pct*100)}%</i></div>
     <div><div class="big">${hrs} из ${GOAL} ч</div><div class="mut ${bad?"warn":""}">${left===0?"Норма набрана":bad?`Даже со всеми явками не хватает ${GOAL-maxH} ч`:`Можно пропустить ещё ${sk} ${pl(sk,["явку","явки","явок"])}`}</div></div></div>`;
   } else {
-    h+=`<div class="hero"><h1>График работы — ${userName}</h1><div class="mut">Wildberries ПВЗ</div></div>`;
+    h+=`<div class="hero"><h1>График работы — ${userName}</h1><div class="mut">Wildberries ПВЗ</div>
+    <button class="b2" onclick="uploadSchedule()" style="margin-top:12px;width:100%">📚 Загрузить расписание пар</button>
+    </div>`;
   }
   
   const [y,m]=MONTHS[mi],S=ms(y,m);
@@ -262,7 +264,10 @@ function render(){
     else if(k==="ночь"){cls+=" n";sub="☾ 18–06";}
     else if(k==="отсыпной"){cls+=" z";sub="отсып";}
     else if(k==="выходной")cls+=" v";
-    else if(k===null&&!isMartin)cls="";
+    else if(!isMartin){
+      // Для Лены все дни нормальные (без практики)
+      cls+="";
+    }
     else cls+=" x";
     
     if(st.off[id]&&k){cls+=" mo";if(!isShift(k))sub="вых.";}
@@ -270,7 +275,7 @@ function render(){
     if(+dt===+today)cls+=" today";
     
     const P=periods();
-    h+=`<div class="${cls}" ${k||!isMartin?`data-a="day" data-id="${id}"`:""}><b>${d}</b>${sub?`<small>${sub}</small>`:""}${v===1?'<span class="mk">✓</span>':v===2?'<span class="mk no">✕</span>':""}${P.some(p=>iso(p.pd)===id)?'<span class="py">💰</span>':""}${sh.length?`<span class="oz${sh.every(x=>x.done)?" ok":""}${!isMartin?" purple":""}"></span>`:""}</div>`;
+    h+=`<div class="${cls}" data-a="day" data-id="${id}"><b>${d}</b>${sub?`<small>${sub}</small>`:""}${v===1?'<span class="mk">✓</span>':v===2?'<span class="mk no">✕</span>':""}${P.some(p=>iso(p.pd)===id)?'<span class="py">💰</span>':""}${sh.length?`<span class="oz${sh.every(x=>x.done)?" ok":""}${!isMartin?" purple":""}"></span>`:""}</div>`;
   }
   
   h+=`</div><div class="leg">`;
@@ -406,6 +411,47 @@ $("app").addEventListener("click",async e=>{
 });
 
 function goBack(){window.location.href='index.html';}
+
+// Загрузка расписания
+function uploadSchedule(){
+  const modal = `
+    <div class="ov open" id="scheduleModal" onclick="if(event.target === this) closeScheduleModal()">
+      <div class="panel" style="transform:none">
+        <div class="hdl"></div>
+        <h3>📚 Загрузка расписания</h3>
+        <div class="mut" style="margin-top:12px">
+          Чтобы загрузить расписание пар:
+        </div>
+        <div style="margin-top:16px;padding:16px;background:rgba(56,189,248,.1);border-radius:16px;border:1px solid rgba(56,189,248,.2)">
+          <div style="font-weight:700;margin-bottom:8px">1️⃣ Открой бота в Telegram</div>
+          <div class="mut" style="margin-bottom:16px">Перейди в @shabashkanaxyi_bot</div>
+          
+          <div style="font-weight:700;margin-bottom:8px">2️⃣ Отправь файл расписания</div>
+          <div class="mut" style="margin-bottom:16px">Прикрепи Excel файл (.xlsx) с расписанием пар</div>
+          
+          <div style="font-weight:700;margin-bottom:8px">3️⃣ Расписание загрузится автоматически!</div>
+          <div class="mut">Бот распарсит файл и расписание появится в календаре</div>
+        </div>
+        <button class="b" onclick="closeScheduleModal();goToBot()" style="margin-top:16px">Перейти в бота</button>
+        <button class="b2" onclick="closeScheduleModal()" style="margin-top:12px">Закрыть</button>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', modal);
+}
+
+function closeScheduleModal(){
+  const modal = document.getElementById('scheduleModal');
+  if(modal) modal.remove();
+}
+
+function goToBot(){
+  if(tg && tg.openTelegramLink){
+    tg.openTelegramLink('https://t.me/shabashkanaxyi_bot');
+  } else {
+    window.open('https://t.me/shabashkanaxyi_bot', '_blank');
+  }
+}
 
 // Запуск
 init();
