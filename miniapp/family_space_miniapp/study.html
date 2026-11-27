@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Учёба · Family Space</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="app.js"></script>
+<script>
+// Страница учёбы для Лены
+async function studyPage() {
+  const userId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 881304735;
+  const API_BASE = window.location.origin;
+  
+  // Загружаем задания
+  const tasksRes = await fetch(`${API_BASE}/api/tasks`);
+  const tasksData = await tasksRes.json();
+  const tasks = tasksData.tasks || [];
+  
+  const activeTasks = tasks.filter(t => !t.done);
+  const doneTasks = tasks.filter(t => t.done);
+  
+  let tasksHTML = '';
+  
+  if (activeTasks.length > 0) {
+    tasksHTML += '<div class="card"><h2>Активные задания</h2>';
+    activeTasks.forEach(task => {
+      const dueDate = new Date(task.due);
+      const daysLeft = Math.ceil((dueDate - new Date()) / (1000 * 60 * 60 * 24));
+      const urgent = daysLeft <= 3;
+      
+      tasksHTML += `
+        <div style="padding:16px;margin-top:12px;background:var(--s2);border-radius:16px;border:1px solid ${urgent ? 'rgba(248,113,113,.3)' : 'rgba(255,255,255,.08)'}">
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px">
+            <div style="flex:1">
+              <div style="font-weight:700;margin-bottom:4px">${task.title}</div>
+              <div class="mut" style="font-size:13px">до ${dueDate.toLocaleDateString('ru-RU', {day:'numeric', month:'long'})}</div>
+            </div>
+            <button class="b2" onclick="toggleTask(${task.id})" style="width:auto;padding:0 16px;height:36px;font-size:13px">✓ Готово</button>
+          </div>
+          ${task.progress ? `
+            <div style="margin-top:8px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                <span class="mut">Прогресс</span>
+                <span style="color:var(--blue)">${task.progress}%</span>
+              </div>
+              <div style="height:6px;background:var(--s);border-radius:3px;overflow:hidden">
+                <div style="width:${task.progress}%;height:100%;background:var(--blue)"></div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    });
+    tasksHTML += '</div>';
+  } else {
+    tasksHTML += '<div class="card"><h2>Активные задания</h2><p class="mut" style="text-align:center;padding:20px 0">Нет активных заданий 🎉</p></div>';
+  }
+  
+  if (doneTasks.length > 0) {
+    tasksHTML += '<div class="card"><h2>Выполненные</h2>';
+    doneTasks.forEach(task => {
+      tasksHTML += `
+        <div style="padding:12px;margin-top:8px;background:var(--s2);border-radius:12px;opacity:0.6">
+          <div style="font-weight:600">${task.title}</div>
+          <div class="mut" style="font-size:12px;margin-top:2px">✓ Выполнено</div>
+        </div>
+      `;
+    });
+    tasksHTML += '</div>';
+  }
+  
+  commonShell(`
+    <div class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">${icon('book-open')}</span>
+        Family Space
+      </a>
+    </div>
+    <section class="hero">
+      <h1>Учёба 📚</h1>
+      <p class="hero-sub">Задания и дедлайны</p>
+    </section>
+    ${tasksHTML}
+    <button class="fab" onclick="addTask()" aria-label="Добавить задание">+</button>
+  `, 'study', false);
+}
+
+function toggleTask(id) {
+  // TODO: Реализовать переключение статуса задания
+  toast('Функция в разработке');
+}
+
+function addTask() {
+  // TODO: Реализовать добавление задания
+  toast('Функция в разработке');
+}
+
+studyPage();
+</script>
+</body>
+</html>

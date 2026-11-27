@@ -70,6 +70,62 @@ async function homePage() {
   const user = await userRes.json();
   const isMartin = user.role === 'martin';
   
+  // Загружаем данные для виджета "Сегодня" (только для Лены)
+  let todayWidget = '';
+  if (!isMartin) {
+    try {
+      const today = new Date();
+      const dayOfWeek = today.getDay();
+      
+      // Загружаем расписание
+      const scheduleRes = await fetch(`${API_BASE}/api/schedule`);
+      const scheduleData = await scheduleRes.json();
+      const schedule = scheduleData.schedule || [];
+      
+      // Загружаем смены
+      const shiftsRes = await fetch(`${API_BASE}/api/shifts/lena`);
+      const shiftsData = await shiftsRes.json();
+      const todayISO = today.toISOString().split('T')[0];
+      const todayShifts = (shiftsData.shifts || []).filter(s => s.date === todayISO);
+      
+      // Получаем пары на сегодня
+      const dayIndex = dayOfWeek === 0 ? -1 : dayOfWeek - 1;
+      const todayClasses = (dayIndex >= 0 && dayIndex < schedule.length) ? schedule[dayIndex].classes || [] : [];
+      
+      if (todayClasses.length > 0 || todayShifts.length > 0) {
+        todayWidget = `
+          <div class="card" style="margin-top:16px">
+            <h2>🗓️ Сегодня, ${today.toLocaleDateString('ru-RU', {day:'numeric', month:'long'})}</h2>
+            ${todayClasses.length > 0 ? `
+              <div style="margin-top:12px">
+                <div style="font-weight:600;font-size:13px;color:var(--mut);margin-bottom:8px">Пары</div>
+                ${todayClasses.map(c => `
+                  <div style="padding:8px 0;border-bottom:1px solid var(--line)">
+                    <div style="font-weight:600">${c.time} · ${c.title}</div>
+                    <div class="mut" style="font-size:12px">${c.teacher ? c.teacher + ' · ' : ''}${c.room ? 'каб. ' + c.room : ''}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${todayShifts.length > 0 ? `
+              <div style="margin-top:12px">
+                <div style="font-weight:600;font-size:13px;color:var(--mut);margin-bottom:8px">Смены</div>
+                ${todayShifts.map(s => `
+                  <div style="padding:8px 0;border-bottom:1px solid var(--line)">
+                    <div style="font-weight:600">${s.from}–${s.to} · Wildberries</div>
+                    <div class="mut" style="font-size:12px">${s.addr || ''}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+    } catch (err) {
+      console.error('Ошибка загрузки виджета "Сегодня":', err);
+    }
+  }
+  
   commonShell(`
     <div class="topbar">
       <div class="brand">
@@ -82,6 +138,7 @@ async function homePage() {
       <h1>Всё своё —<br>в одном месте ✨</h1>
       <p class="hero-sub">Покупки, коммуналка, напоминания${isMartin ? '' : ' и расписание'}.</p>
     </section>
+    ${todayWidget}
     <div class="grid">
       <a class="tile home" href="shopping.html">
         <span class="tile-icon">${icon('shopping-cart')}</span>
