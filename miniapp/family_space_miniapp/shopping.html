@@ -7,151 +7,127 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js"></script>
-<script>
-const API_BASE = window.location.origin;
 
-async function loadShopping() {
+<div class="app">
+  <div class="topbar">
+    <a class="icon-button" href="index.html" aria-label="Назад">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <div class="brand">
+      <span class="brand-mark">🛒</span>
+      Family Space
+    </div>
+    <div style="width:43px"></div>
+  </div>
+  
+  <section class="hero">
+    <h1>Список покупок 🛒</h1>
+    <p class="hero-sub">Мартин и Лена · общий список</p>
+  </section>
+  
+  <div id="list"></div>
+  
+  <button class="fab" onclick="showModal()" aria-label="Добавить">+</button>
+</div>
+
+<div id="modal" class="modal">
+  <div class="modal-backdrop" onclick="hideModal()"></div>
+  <div class="modal-content">
+    <h3>Добавить покупку</h3>
+    <form id="addForm">
+      <input type="text" id="itemName" placeholder="Название" class="inp" required autofocus>
+      <div class="r">
+        <button type="button" class="b2" onclick="hideModal()">Отмена</button>
+        <button type="submit" class="b">Добавить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<nav class="nav">
+  <a class="nav-item" href="index.html">
+    <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+    <span>Главная</span>
+  </a>
+  <a class="nav-item active" href="shopping.html">
+    <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+    <span>Покупки</span>
+  </a>
+  <a class="nav-item" href="work-calendar.html">
+    <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span>Календарь</span>
+  </a>
+  <a class="nav-item" href="reminders.html">
+    <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    <span>Уведомления</span>
+  </a>
+</nav>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+const API = window.location.origin;
+
+async function load() {
   try {
-    const res = await fetch(`${API_BASE}/api/shopping`);
-    const data = await res.json();
-    renderShopping(data.items || []);
-  } catch (err) {
-    console.error('Ошибка загрузки покупок:', err);
-    document.getElementById('list').innerHTML = '<div class="panel" style="text-align:center;padding:40px"><p>Ошибка загрузки</p></div>';
+    const r = await fetch(`${API}/api/shopping`);
+    const d = await r.json();
+    render(d.items || []);
+  } catch (e) {
+    document.getElementById('list').innerHTML = '<div class="panel" style="text-align:center;padding:40px;color:var(--muted)">Ошибка загрузки</div>';
   }
 }
 
-function renderShopping(items) {
-  const container = document.getElementById('list');
-  if (items.length === 0) {
-    container.innerHTML = '<div class="panel empty"><div class="empty-emoji">🛒</div><strong>Список пуст!</strong><p>Нажми + чтобы добавить</p></div>';
+function render(items) {
+  const c = document.getElementById('list');
+  if (!items.length) {
+    c.innerHTML = '<div class="panel empty"><div class="empty-emoji">🛒</div><strong>Список пуст!</strong><p>Нажми + чтобы добавить</p></div>';
     return;
   }
-  
-  container.innerHTML = items.map(item => `
-    <article class="panel task-card ${item.bought ? 'done' : ''}">
+  c.innerHTML = items.map(i => `
+    <article class="panel task-card ${i.bought?'done':''}">
       <label class="task-check">
-        <input type="checkbox" ${item.bought ? 'checked' : ''} onchange="toggleItem(${item.id})">
-        <span class="task-title">${item.name}</span>
+        <input type="checkbox" ${i.bought?'checked':''} onchange="toggle(${i.id})">
+        <span class="task-title">${i.name}</span>
       </label>
-      <div class="task-meta">Добавил: ${item.by}</div>
-      <button class="del" onclick="deleteItem(${item.id})" aria-label="Удалить">×</button>
+      <div class="task-meta">Добавил: ${i.by}</div>
+      <button class="del" onclick="del(${i.id})">×</button>
     </article>
   `).join('');
 }
 
-async function toggleItem(id) {
-  try {
-    await fetch(`${API_BASE}/api/shopping/${id}/toggle`, { method: 'POST' });
-    loadShopping();
-  } catch (err) {
-    console.error('Ошибка:', err);
-  }
+async function toggle(id) {
+  await fetch(`${API}/api/shopping/${id}/toggle`, {method:'POST'});
+  load();
 }
 
-async function deleteItem(id) {
-  try {
-    await fetch(`${API_BASE}/api/shopping/${id}`, { method: 'DELETE' });
-    loadShopping();
-  } catch (err) {
-    console.error('Ошибка:', err);
-  }
+async function del(id) {
+  await fetch(`${API}/api/shopping/${id}`, {method:'DELETE'});
+  load();
 }
 
-function showAddModal() {
-  const modal = document.getElementById('modal');
-  modal.style.display = 'flex';
-  setTimeout(() => modal.classList.add('show'), 10);
+function showModal() {
+  document.getElementById('modal').classList.add('show');
 }
 
 function hideModal() {
-  const modal = document.getElementById('modal');
-  modal.classList.remove('show');
-  setTimeout(() => modal.style.display = 'none', 300);
+  document.getElementById('modal').classList.remove('show');
 }
 
-async function submitForm(e) {
+document.getElementById('addForm').onsubmit = async (e) => {
   e.preventDefault();
   const name = document.getElementById('itemName').value.trim();
   if (!name) return;
-  
-  try {
-    await fetch(`${API_BASE}/api/shopping`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name })
-    });
-    hideModal();
-    document.getElementById('itemName').value = '';
-    loadShopping();
-  } catch (err) {
-    console.error('Ошибка:', err);
-  }
-}
+  await fetch(`${API}/api/shopping`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({name})
+  });
+  document.getElementById('itemName').value = '';
+  hideModal();
+  load();
+};
 
-// Инициализация
-document.addEventListener('DOMContentLoaded', () => {
-  document.body.innerHTML = `
-    <div class="app">
-      <div class="topbar">
-        <a class="icon-button" href="index.html" aria-label="Назад">
-          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        </a>
-        <div class="brand">
-          <span class="brand-mark">🛒</span>
-          Family Space
-        </div>
-        <div style="width:43px"></div>
-      </div>
-      
-      <section class="hero">
-        <h1>Список покупок 🛒</h1>
-        <p class="hero-sub">Мартин и Лена · общий список</p>
-      </section>
-      
-      <div id="list"></div>
-      
-      <button class="fab" onclick="showAddModal()" aria-label="Добавить">+</button>
-    </div>
-    
-    <div id="modal" class="modal" style="display:none">
-      <div class="modal-backdrop" onclick="hideModal()"></div>
-      <div class="modal-content">
-        <h3>Добавить покупку</h3>
-        <form onsubmit="submitForm(event)">
-          <input type="text" id="itemName" placeholder="Название" class="inp" required autofocus>
-          <div class="r">
-            <button type="button" class="b2" onclick="hideModal()">Отмена</button>
-            <button type="submit" class="b">Добавить</button>
-          </div>
-        </form>
-      </div>
-    </div>
-    
-    <nav class="nav">
-      <a class="nav-item" href="index.html">
-        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
-        <span>Главная</span>
-      </a>
-      <a class="nav-item active" href="shopping.html">
-        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span>Покупки</span>
-      </a>
-      <a class="nav-item" href="work-calendar.html">
-        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-        <span>Календарь</span>
-      </a>
-      <a class="nav-item" href="reminders.html">
-        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span>Уведомления</span>
-      </a>
-    </nav>
-  `;
-  
-  loadShopping();
-});
+load();
 </script>
 </body>
 </html>
