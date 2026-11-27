@@ -94,26 +94,32 @@ async function homePage() {
       
       if (todayClasses.length > 0 || todayShifts.length > 0) {
         todayWidget = `
-          <div class="card" style="margin-top:16px">
-            <h2>🗓️ Сегодня, ${today.toLocaleDateString('ru-RU', {day:'numeric', month:'long'})}</h2>
+          <div class="today-widget">
+            <h2 class="today-title">🗓️ Сегодня, ${today.toLocaleDateString('ru-RU', {day:'numeric', month:'long'})}</h2>
             ${todayClasses.length > 0 ? `
-              <div style="margin-top:12px">
-                <div style="font-weight:600;font-size:13px;color:var(--mut);margin-bottom:8px">Пары</div>
+              <div class="today-section">
+                <div class="today-section-label">Пары</div>
                 ${todayClasses.map(c => `
-                  <div style="padding:8px 0;border-bottom:1px solid var(--line)">
-                    <div style="font-weight:600">${c.time} · ${c.title}</div>
-                    <div class="mut" style="font-size:12px">${c.teacher ? c.teacher + ' · ' : ''}${c.room ? 'каб. ' + c.room : ''}</div>
+                  <div class="today-event study-event">
+                    <div class="event-time">${c.time}</div>
+                    <div class="event-content">
+                      <div class="event-title">${c.title}</div>
+                      <div class="event-meta">${c.teacher ? c.teacher + ' · ' : ''}${c.room ? 'каб. ' + c.room : ''}</div>
+                    </div>
                   </div>
                 `).join('')}
               </div>
             ` : ''}
             ${todayShifts.length > 0 ? `
-              <div style="margin-top:12px">
-                <div style="font-weight:600;font-size:13px;color:var(--mut);margin-bottom:8px">Смены</div>
+              <div class="today-section">
+                <div class="today-section-label">Смены</div>
                 ${todayShifts.map(s => `
-                  <div style="padding:8px 0;border-bottom:1px solid var(--line)">
-                    <div style="font-weight:600">${s.from}–${s.to} · Wildberries</div>
-                    <div class="mut" style="font-size:12px">${s.addr || ''}</div>
+                  <div class="today-event work-event">
+                    <div class="event-time">${s.from}–${s.to}</div>
+                    <div class="event-content">
+                      <div class="event-title">Wildberries</div>
+                      <div class="event-meta">${s.addr || ''}</div>
+                    </div>
                   </div>
                 `).join('')}
               </div>
